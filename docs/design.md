@@ -1,0 +1,49 @@
+# jvmrecomp design
+
+From the Project Zomboid survey (zomboid-recomp `docs/survey.md`, §5), which
+picked "grow doomrpg's recompiler into a shared toolkit" over GraalVM
+native-image / ParparVM (GPL, reference only) and a fork.
+
+## Pipeline
+1. **Read** class files (v45–v69): constant pool, attributes, StackMapTable,
+   nest-mates, bootstrap methods. (`tools/classfile.py`)
+2. **Reachability** over a closed world from the entry points, plus
+   reflection/Lua-exposure roots listed by the user project.
+3. **Lift** each method: abstract interpretation of the operand stack → typed
+   C locals, gotos for control flow. (`tools/translate.py`)
+4. **Lower invokedynamic** at lift time: `StringConcatFactory` → direct
+   builder calls; `LambdaMetafactory` → a generated class per call site;
+   `ObjectMethods` (records) and `SwitchBootstraps` (pattern switch) → plain C.
+5. **Emit** class metadata: vtables, itables (default methods), field
+   layouts, reflection tables, stack maps for the GC.
+
+## Runtime
+- **Exceptions**: pending-exception slot per thread, `if (unlikely(t->exc))
+  goto handler` after each call that can throw. Replaces doomrpg's setjmp
+  frames (cost per try, locals lost across longjmp, doesn't scale to 264k
+  methods or threads). Also gives cheap stack traces and safepoints.
+- **GC**: conservative stop-the-world mark-sweep over a page heap, per-thread
+  allocation buffers, safepoints at back-edges and calls (Boehm-style, in
+  house). Precise later from the lifter's stack maps.
+- **Threads**: OS threads, real monitors, wait/notify, volatile/atomics via
+  C11 atomics, thread-safe `<clinit>` on first use.
+- **Reflection**: emitted metadata, `Method.invoke` via generated thunks,
+  `Class.forName` on the closed world.
+- **JNI**: a real `JNIEnv` table (shape borrowed from androidrecomp),
+  `RegisterNatives`, direct ByteBuffers, `GetPrimitiveArrayCritical`; a
+  `jni64` bridge calling `Java_*` exports of natives lifted with pcrecomp
+  native64.
+
+## Class library
+Option (a): our own classlib only, written as used, seeded from Apache-2.0
+TeaVM/Harmony with notices. Option (b), recompiling the user's own JRE's
+`java.base` at build time, is allowed **only as a debugging oracle**, never
+shipped or committed. See `classlib/README.md`.
+
+## Profiles
+Platform APIs that aren't java.* (J2ME's `javax.microedition`, a game's
+natives) live in the user project as a profile, not here.
+
+## Testing
+doomrpgrecomp's six games keep booting; differential runs against a clean
+upstream OpenJDK on netlab for larger targets.

@@ -1,0 +1,9 @@
+work/
+gen/
+build/
+__pycache__/
+*.class
+*.jar
+*.obj
+*.o
+*.exe
