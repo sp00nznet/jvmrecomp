@@ -16,3 +16,17 @@
 - [ ] reflection metadata + `Method.invoke`, closed-world `Class.forName`
 - [ ] JNI: `JNIEnv` table, `RegisterNatives`, direct buffers, `jni64` bridge to pcrecomp native64 lifts
 - [ ] classlib breadth driven by zomboid-recomp (Kahlua first)
+
+## Out of scope
+
+- Shipping any lifted program's files (jars, class files) or anything
+  generated from them (lifted C, disassembly, symbol maps): each user builds
+  from their own copy.
+- OpenJDK code, or anything GPL (GPLv2 with the Classpath Exception
+  included), in the class library; a user's own JRE may be recompiled only
+  as a private debugging oracle, never committed
+  ([classlib/README.md](classlib/README.md)).
+- GraalVM native-image and ParparVM as dependencies (GPL; reference only,
+  [docs/design.md](docs/design.md)).
+- Platform APIs that aren't java.* (J2ME's `javax.microedition`, a game's
+  natives): they live in the user project as a profile.
