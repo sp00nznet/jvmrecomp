@@ -7,6 +7,15 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- The class-file reader covers versions 45 to 69 (Java 1.1 to 25): every
+  constant-pool tag, BootstrapMethods, NestHost/NestMembers, Record,
+  PermittedSubclasses, InnerClasses, EnclosingMethod, Signature, Exceptions,
+  ConstantValue, LineNumberTable, and the StackMapTable expanded to full
+  frames at absolute offsets. Versions outside 45..69 are rejected.
+- `jrecomp scan <jar>`: parses every class (multi-release overlays too),
+  decodes every method's code and checks that each stack-map frame lands on
+  an instruction; reports versions, features and invokedynamic bootstraps.
+  Project Zomboid 42.22: 23,692 classes, 0 errors, v49..v69.
 - The toolkit's own scaffold: the layout, [docs/design.md](docs/design.md),
   the roadmap, the class-library rules ([classlib/README.md](classlib/README.md)),
   the runtime's to-do list ([runtime/TODO.md](runtime/TODO.md)), the

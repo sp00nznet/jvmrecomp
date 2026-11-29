@@ -28,6 +28,7 @@ The driver is still doomrpgrecomp's:
 py -3 tools\jrecomp.py info <game.jar>              # parse every class and report
 py -3 tools\jrecomp.py info <game.jar> --opcodes    # histogram of the opcodes used
 py -3 tools\jrecomp.py info <game.jar> --api        # external classes referenced
+py -3 tools\jrecomp.py scan <some.jar> [--json f]    # parse every class: versions, attributes, indy bootstraps
 py -3 tools\jrecomp.py translate <game.jar> -o <dir> [--screen WxH] [--name NAME] [--entry CLASS]
 py -3 tools\jrecomp.py baseline <a.jar> <b.jar> ... # rebuild tools/runtime_baseline.json
 ```
@@ -55,7 +56,7 @@ doomrpgrecomp and not yet generalized beyond its J2ME games.
 |---|---|
 | Lifter and core runtime | extracted from doomrpgrecomp with history; still J2ME-shaped (`doomrpg.h` and `j2me/` includes in `runtime/`) |
 | Present in the runtime | object model, vtable dispatch, type checks, arrays, setjmp exceptions, JVM integer semantics, strings, class metadata |
-| Class files v49–v69 (StackMapTable, nest-mates, records, sealed) | not yet |
+| Class files v49–v69 (StackMapTable, nest-mates, records, sealed) | read by `classfile.py`; `jrecomp scan` parses all 23,692 classes of Project Zomboid 42.22 (v49..v69) |
 | invokedynamic (string concat, lambdas, records, pattern switch) | not supported |
 | Exceptions | setjmp frames; the pending-exception slot per thread is not written yet |
 | GC | a bump arena that never frees |

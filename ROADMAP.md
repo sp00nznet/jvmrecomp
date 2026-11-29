@@ -3,7 +3,7 @@
 ## M0 — extracted toolkit (now → 2–3 weeks)
 - [x] lifter + core runtime extracted from doomrpgrecomp with history (source commit d98d416)
 - [ ] split doomrpg/J2ME specifics out of `runtime/` (`doomrpg.h`, `j2me/` includes) into a profile hook
-- [ ] class-file reader for v49–v69: StackMapTable, nest-mates, records, sealed
+- [x] class-file reader for v49–v69: StackMapTable, nest-mates, records, sealed (`jrecomp scan`: all 23,692 classes of Project Zomboid 42.22 parse, v49..v69)
 - [ ] exception model: pending-exception slot per thread + check after calls (replaces setjmp)
 - [ ] invokedynamic lowering: string concat, lambdas/LambdaMetafactory, records, pattern switch
 - [ ] interfaces with default methods; itables
