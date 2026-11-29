@@ -1,0 +1,43 @@
+i=-42 l=1234567890123 c=Z t=true f=false
+b=-56 s=-25536 str=str nul=null
+obj=(3,4) onull=null KK
+1234567890081|1234567890081
+ZZx
+unicode: é中☃ 😀
+tab	quote"backslash\ question?? end
+float 1.5
+float 0.1
+float 100.0
+float 1.0E10
+float 1.0E-5
+float -3.25
+float 0.0
+float -0.0
+float 3.4028235E38
+float 1.4E-45
+float 0.33333334
+float 1.6777216E7
+double 1.5
+double 0.1
+double 100.0
+double 1.0E10
+double 1.0E-5
+double -3.25
+double 0.0
+double -0.0
+double 1.0E7
+double 9999999.0
+double 0.001
+double 1.0E-4
+double 1.7976931348623157E308
+double 4.9E-324
+double 0.3333333333333333
+double 0.6666666666666666
+double 1.23456789125E8
+double 1.0E21
+double 1.0E-300
+double 3.141592653589793
+nan NaN inf Infinity -inf -Infinity
+0,1,2,3,4,
+sb:7 2.5true
+3.012q

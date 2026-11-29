@@ -1,0 +1,15 @@
+add 7 mul 12
+captured int 103
+supplier cap:100:5000000000:0.5
+counter 3 hello, world #3
+boxed 49 10
+bifunction 42
+refs 42 6 hello9 new p 2.25 8
+array capture 40
+serializable 9 true
+marked runs
+sink got direct
+sink got through the bridge
+lambda threw: from lambda
+unboxed null -> NPE
+instanceof true false

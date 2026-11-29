@@ -1,0 +1,25 @@
+circle 3
+big circle
+square 9
+rect 10
+tri 12
+null!
+int 5
+large int 500
+string of 5
+color #2 BLUE
+int array of 7
+other Double
+other Rect
+shade warm
+shade neutral GREEN
+shade cool BLUE
+one -> 1
+two -> 2
+Aa -> 10
+BB -> 11
+three -> -1
+RED -> r -1
+GREEN -> g 0
+BLUE -> ? 1
+arrow switch sum 4484

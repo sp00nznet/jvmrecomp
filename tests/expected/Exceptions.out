@@ -1,0 +1,23 @@
+caught bottom code=42
+counter=21 big=1099511627797 at 6
+arith: / by zero
+arith long: / by zero
+aioobe: Index 3 out of bounds for length 3
+negative: -1
+string of 5
+not a string
+null
+finally sees x=3
+finallyReturn=3
+inner: wrapped cause=java.lang.ArrayIndexOutOfBoundsException
+inner finally
+outer: outer <- wrapped
+super catch: Exceptions$Boom: as Exception
+no message: java.lang.IllegalArgumentException
+multi 0: iae
+multi 1: uoe
+k=2 no throw
+caught in loop: 334
+sioobe caught
+nfe: For input string: "12x"
+done

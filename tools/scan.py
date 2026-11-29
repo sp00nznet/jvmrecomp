@@ -29,6 +29,23 @@ def _bsm_name(cf, bsm_index: int) -> str:
     return "%s.%s" % (mh.owner, mh.name)
 
 
+def _entries(path: str):
+    """(name, reader) for every .class in a jar or under a directory."""
+    import os
+    if os.path.isdir(path):
+        for root, _d, files in os.walk(path):
+            for f in sorted(files):
+                if f.endswith(".class"):
+                    full = os.path.join(root, f)
+                    rel = os.path.relpath(full, path).replace(os.sep, "/")
+                    yield rel, (lambda p=full: open(p, "rb").read())
+        return
+    z = zipfile.ZipFile(path)
+    for name in z.namelist():
+        if name.endswith(".class"):
+            yield name, (lambda n=name: z.read(n))
+
+
 def scan(jar_path: str, prefix: str = "") -> dict:
     versions = Counter()
     features = Counter()
@@ -38,10 +55,8 @@ def scan(jar_path: str, prefix: str = "") -> dict:
     lambda_kinds = Counter()      # LambdaMetafactory impl handle kinds
     errors = []
     n_classes = n_methods = n_code = n_frames = 0
-    with zipfile.ZipFile(jar_path) as z:
-        for name in z.namelist():
-            if not name.endswith(".class"):
-                continue
+    for name, read in _entries(jar_path):
+        if True:
             entry = name
             if name.startswith("META-INF/versions/"):
                 name = name.split("/", 3)[3]
@@ -49,7 +64,7 @@ def scan(jar_path: str, prefix: str = "") -> dict:
             if prefix and not name.startswith(prefix):
                 continue
             try:
-                cf = classfile.parse(z.read(entry))
+                cf = classfile.parse(read())
                 n_classes += 1
                 versions[cf.major_version] += 1
                 if cf.record is not None:

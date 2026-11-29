@@ -1,9 +1,37 @@
 # tests
 
-Regression rule: **doomrpgrecomp's six games must keep booting** on every
-jvmrecomp change that touches `tools/` or `runtime/`. Once doomrpgrecomp
-depends on jvmrecomp (ROADMAP M0), a script here builds it against the
-working tree and boots each game to its title screen.
+## The Java corpus
 
-Unit tests for the class-file reader and lifter (small hand-written classes,
-compiled with a stock javac into `work/`, never committed) go here too.
+`tests/java/*.java` are small programs of our own, one per feature M0 added:
+
+| Test | Covers |
+|---|---|
+| `Exceptions` | try/catch/finally, rethrow, causes, propagation through frames, runtime-raised exceptions (`/ by zero`, array bounds, casts, a null receiver, `NumberFormatException`), locals that survive into a handler |
+| `Concat` | `StringConcatFactory` concatenation of every type, recipe constants, null, `toString()` overrides, Java's float/double formatting |
+| `Lambdas` | `LambdaMetafactory` lambdas and method references of every handle kind, captures, boxing/unboxing, serializable lambdas and bridges (`altMetafactory`), a lambda that throws |
+| `Records` | `ObjectMethods` `toString`/`hashCode`/`equals` over every component type, compact constructors, record patterns |
+| `Switches` | `SwitchBootstraps.typeSwitch`/`enumSwitch` pattern switches with guards and `null`, classic string and enum switches |
+| `Defaults` | default methods, the most specific default winning, `I.super.m()`, private and static interface methods, itables |
+
+`tests/run.sh` compiles each with a stock `javac`, runs it on a reference
+JVM for the expected output, lifts it with `jrecomp translate --main`,
+builds the C with the runtime, runs it, and compares stdout and the exit
+status:
+
+```
+JAVA_HOME=<a clean OpenJDK 25> tests/run.sh [work-dir] [Test ...]
+```
+
+The reference is a clean upstream OpenJDK (we use Temurin 25 on a netlab
+builder), never a game's bundled JRE. `tests/expected/` holds its output for
+review; `UPDATE=1` refreshes it. Class files and lifted C stay in the work
+directory.
+
+## The regression rule
+
+**doomrpgrecomp's six games must keep booting** on every jvmrecomp change
+that touches `tools/` or `runtime/`. doomrpgrecomp vendors a pinned copy of
+jvmrecomp (`third_party/jvmrecomp`, see its `tools/update_jvmrecomp.py`);
+to test a change, refresh the pin from this working tree, build each game
+and boot it headless to its title screen (doomrpgrecomp's
+`DOOMRPG_DUMPDIR` frame dumps).
