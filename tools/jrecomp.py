@@ -504,6 +504,13 @@ def main(argv=None) -> int:
     pt.add_argument("--entry", help="entry MIDlet class (default: from MANIFEST.MF)")
     pt.set_defaults(func=cmd_translate)
 
+    ps = sub.add_parser("scan", help="parse every class of a jar; report versions, "
+                        "attributes and invokedynamic bootstraps (read-only)")
+    ps.add_argument("jar")
+    ps.add_argument("--json", help="also write the report as JSON here")
+    ps.add_argument("--prefix", help="only classes whose name starts with this")
+    ps.set_defaults(func=lambda a: __import__("scan").cmd_scan(a))
+
     pb = sub.add_parser("baseline",
                         help="(re)build runtime_baseline.json from several jars")
     pb.add_argument("jars", nargs="+")
