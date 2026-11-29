@@ -29,6 +29,7 @@ D(m_java_lang_Class__getSimpleName____Ljava_lang_String)
 D(m_java_lang_Class__isInstance__Ljava_lang_Object__Z)
 D(m_java_lang_Class__desiredAssertionStatus____Z)
 D(m_java_lang_Class__toString____Ljava_lang_String)
+D(m_java_lang_Class__getResourceAsStream__Ljava_lang_String__Ljava_io_InputStream)
 D(m_java_lang_String__charAt__I__C)
 D(m_java_lang_String__length____I)
 D(m_java_lang_String__isEmpty____Z)
@@ -138,6 +139,8 @@ static const jmethod T_Class[] = {
     M("isInstance", "(Ljava/lang/Object;)Z", m_java_lang_Class__isInstance__Ljava_lang_Object__Z),
     M("desiredAssertionStatus", "()Z", m_java_lang_Class__desiredAssertionStatus____Z),
     M("toString", "()Ljava/lang/String;", m_java_lang_Class__toString____Ljava_lang_String),
+    M("getResourceAsStream", "(Ljava/lang/String;)Ljava/io/InputStream;",
+      m_java_lang_Class__getResourceAsStream__Ljava_lang_String__Ljava_io_InputStream),
 };
 CLASS(CLASS_java_lang_Class, "java/lang/Class", &CLASS_java_lang_Object, sizeof(ClassObj), T_Class);
 

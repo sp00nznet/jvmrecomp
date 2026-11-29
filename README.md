@@ -22,49 +22,53 @@ for the output (the lifted C has been built with MSVC), and **your own** jar
 to lift. No program's files are in this repository; keep its jar and the
 lifted C in the gitignored `work/` or `gen/`.
 
-The driver is still doomrpgrecomp's:
+The driver:
 
 ```
 py -3 tools\jrecomp.py info <game.jar>              # parse every class and report
 py -3 tools\jrecomp.py info <game.jar> --opcodes    # histogram of the opcodes used
 py -3 tools\jrecomp.py info <game.jar> --api        # external classes referenced
 py -3 tools\jrecomp.py scan <some.jar> [--json f]    # parse every class: versions, attributes, indy bootstraps
-py -3 tools\jrecomp.py translate <game.jar> -o <dir> [--screen WxH] [--name NAME] [--entry CLASS]
-py -3 tools\jrecomp.py baseline <a.jar> <b.jar> ... # rebuild tools/runtime_baseline.json
+py -3 tools\jrecomp.py translate <jar|dir>... -o <dir> [--main CLASS] [--header H] [--profile P.py] [--baseline J]
+py -3 tools\jrecomp.py baseline -o <json> <a.jar> ...  # union of runtime references, for a profile
 ```
 
-`translate` emits C for a J2ME MIDlet (`--entry` defaults to the one named in
-`MANIFEST.MF`). Building that C into a program needs the J2ME profile
-(`javax.microedition`), which lives in doomrpgrecomp.
+`translate` lifts every class of its inputs into one `.c` per class, a
+header, weak fallbacks for runtime symbols, and with `--main` a C `main()`.
+Build it with `runtime/src/*.c` and `-I runtime/include`. A profile adds a
+platform the runtime doesn't cover: doomrpgrecomp's J2ME profile
+(`tools/j2me_profile.py` there) is the example. The Java test corpus is in
+[tests/](tests/README.md).
 
 ### What's in the repository
 
 | Directory | Contents |
 |---|---|
-| `tools/` | `classfile.py` (class-file parser), `translate.py` (bytecode → C lifter), `layout.py` (vtables), `mangle.py`, `opcodes.py`, `jrecomp.py` (driver) |
+| `tools/` | `classfile.py` (class-file reader, v45-v69), `translate.py` (bytecode → C), `indy.py` (invokedynamic lowering), `layout.py`, `mangle.py`, `opcodes.py`, `scan.py`, `jrecomp.py` (driver) |
 | `runtime/` | object model, dispatch, arrays, exceptions (`jvm_core.c`), Java strings, class metadata, java.lang/java.util slices |
 | `classlib/` | empty: our own java.*, see [classlib/README.md](classlib/README.md) |
-| `tests/` | regression targets |
+| `tests/` | the Java corpus (`run.sh`) and the doomrpg regression rule |
 | `docs/design.md` | the design |
 
 ## Status
 
-**No release yet; scaffold.** The lifter and core runtime are extracted from
-doomrpgrecomp and not yet generalized beyond its J2ME games.
+**No release yet; M0 done.** Lifts modern class files (v49-v69) with
+invokedynamic, default methods and pending-slot exceptions; six Java test
+programs match a reference OpenJDK, and doomrpgrecomp builds on it.
 
 | Part | State |
 |---|---|
-| Lifter and core runtime | extracted from doomrpgrecomp with history; still J2ME-shaped (`doomrpg.h` and `j2me/` includes in `runtime/`) |
-| Present in the runtime | object model, vtable dispatch, type checks, arrays, setjmp exceptions, JVM integer semantics, strings, class metadata |
+| Lifter and core runtime | generic; J2ME lives in doomrpgrecomp as a profile (`--profile`) |
+| Present in the runtime | object model, dispatch, type checks, arrays, JVM arithmetic semantics, strings, boxes, enums, records, Throwable family, PrintStream, class metadata |
 | Class files v49–v69 (StackMapTable, nest-mates, records, sealed) | read by `classfile.py`; `jrecomp scan` parses all 23,692 classes of Project Zomboid 42.22 (v49..v69) |
-| invokedynamic (string concat, lambdas, records, pattern switch) | not supported |
-| Exceptions | setjmp frames; the pending-exception slot per thread is not written yet |
+| invokedynamic (string concat, lambdas, records, pattern switch) | lowered at lift time (`tools/indy.py`): all six bootstraps PZ 42.22 uses |
+| Exceptions | pending slot per thread, tested after each call that can throw; no implicit NPE on field access yet |
 | GC | a bump arena that never frees |
 | Threads | single thread; `monitorenter`/`monitorexit` are no-ops |
-| Interfaces | dispatch by search; no itables or default methods |
+| Interfaces | default methods (most specific wins), itables for lifted interfaces |
 | Reflection, JNI | none |
-| Class library | empty |
-| doomrpgrecomp built on jvmrecomp | not yet; doomrpgrecomp is left untouched until then |
+| Class library | the C java.lang slice in `runtime/`; `classlib/` empty |
+| doomrpgrecomp built on jvmrecomp | yes, a vendored pin; its six games boot headless on netlab |
 
 [runtime/TODO.md](runtime/TODO.md) lists what the runtime is missing and
 [ROADMAP.md](ROADMAP.md) the order of work.

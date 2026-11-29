@@ -99,6 +99,22 @@ jint m_java_lang_Class__isInstance__Ljava_lang_Object__Z(jref this_, jref o) {
     return j_instanceof(o, ((ClassObj *)this_)->target);
 }
 jint m_java_lang_Class__desiredAssertionStatus____Z(jref this_) { (void)this_; return 0; }
+/* ponytail: no closed-world class table yet (M1, with reflection); a Class
+ * that names no class, which is all the J2ME games use it for */
+jref m_java_lang_Class__forName__Ljava_lang_String__Ljava_lang_Class(jref name) {
+    (void)name;
+    return j_make_class_object(0);
+}
+/* resources are the host's: a game's files, a jar's entries (j_on_resource) */
+jref m_java_lang_Class__getResourceAsStream__Ljava_lang_String__Ljava_io_InputStream(jref this_, jref name) {
+    (void)this_;
+    if (!name) { j_throw_npe(); return 0; }
+    if (!j_on_resource) return 0;
+    char *n = j_string_to_cstr(name);
+    jref r = j_on_resource(n[0] == '/' ? n + 1 : n);    /* "/foo" is relative to the root */
+    free(n);
+    return r;
+}
 jref m_java_lang_Class__toString____Ljava_lang_String(jref this_) {
     jref sb = j_cat_begin();
     j_cat_utf8(sb, "class ");
@@ -392,6 +408,14 @@ jlong m_java_lang_System__currentTimeMillis____J(void) {
 }
 jlong m_java_lang_System__nanoTime____J(void) { return m_java_lang_System__currentTimeMillis____J() * 1000000; }
 void m_java_lang_System__gc____V(void) { /* no GC yet */ }
+jref m_java_lang_System__getProperty__Ljava_lang_String__Ljava_lang_String(jref key) {
+    if (!key) { j_throw_npe(); return 0; }
+    if (!j_on_property) return 0;
+    char *k = j_string_to_cstr(key);
+    jref r = j_on_property(k);
+    free(k);
+    return r;
+}
 void m_java_lang_System__exit__I__V(jint code) { fflush(stdout); exit(code); }
 jint m_java_lang_System__identityHashCode__Ljava_lang_Object__I(jref o) {
     return o ? m_java_lang_Object__hashCode____I(o) : 0;

@@ -59,10 +59,6 @@ typedef struct RandomObj {
     uint64_t seed;
 } RandomObj;
 
-typedef struct ThreadObj {
-    jobject hdr;
-    jref    runnable;
-} ThreadObj;
 
 /* a java.lang.Class instance wraps the jclass it represents */
 typedef struct ClassObj { jobject hdr; const jclass *target; } ClassObj;
@@ -105,6 +101,8 @@ void   j_format_float(char *out, size_t n, jfloat v);     /* Float.toString */
 /* ---- host hooks: set by the profile/host, all optional -------------------- */
 extern void (*j_on_idle)(int ms);           /* Thread.sleep/yield, Object.wait */
 extern void (*j_on_fatal)(const char *msg); /* last words before abort() */
+extern jref (*j_on_resource)(const char *name);     /* Class.getResourceAsStream: an InputStream or 0 */
+extern jref (*j_on_property)(const char *key);      /* System.getProperty: a String or 0 */
 void   j_fatal(const char *msg);            /* print, call j_on_fatal, abort */
 
 /* ---- startup -------------------------------------------------------------- */

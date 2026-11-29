@@ -16,6 +16,8 @@ J_TLS jthread_state j_thr;
 
 void (*j_on_idle)(int ms);
 void (*j_on_fatal)(const char *msg);
+jref (*j_on_resource)(const char *name);
+jref (*j_on_property)(const char *key);
 
 void j_fatal(const char *msg) {
     fprintf(stderr, "jvmrecomp: %s\n", msg);

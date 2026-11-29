@@ -750,10 +750,15 @@ class _MethodGen:
             ml = self.prog.resolve_method(owner, mname, desc)
             if ml is not None and ml.code is not None:
                 return pre, "%s(%s)" % (ml.cfn, allargs)
-            # super.m() resolving into a runtime class, or I.super.m(): a
-            # lookup that starts at the named class (it may be inherited)
-            return pre, "((%s)j_vfind(&%s, %s, %s))(%s)" % (
-                cast, mangle.class_descriptor(owner), _cstr(mname), _cstr(desc), allargs)
+            # super.m() reaching a runtime class: call it there by name; if
+            # the runtime defines it on a superclass instead, the weak
+            # fallback looks it up from that class (_weak.c)
+            e = owner
+            while self.prog.is_own(e) and not self.prog.classes[e].is_interface:
+                e = self.prog.classes[e].super_internal
+            self.cg.note_method(e, mname, desc, False)
+            self.cg.note_class(e)
+            return pre, "%s(%s)" % (mangle.method(e, mname, desc), allargs)
         if kind == "invokevirtual" or kind == "invokeinterface":
             ml = self.prog.resolve_method(owner, mname, desc)
             if ml is not None and ml.code is not None and (

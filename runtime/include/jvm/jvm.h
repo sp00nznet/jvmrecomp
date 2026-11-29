@@ -99,7 +99,13 @@ typedef struct EnumObj {
     jint    ordinal;
 } EnumObj;
 
+typedef struct ThreadObj {
+    jobject hdr;
+    jref    runnable;
+} ThreadObj;
+
 #define J_BASE_java_lang_Object     ((uint32_t)sizeof(jobject))
+#define J_BASE_java_lang_Thread     ((uint32_t)sizeof(ThreadObj))
 #define J_BASE_java_lang_Record     ((uint32_t)sizeof(jobject))
 #define J_BASE_java_lang_Number     ((uint32_t)sizeof(jobject))
 #define J_BASE_java_lang_Enum       ((uint32_t)sizeof(EnumObj))

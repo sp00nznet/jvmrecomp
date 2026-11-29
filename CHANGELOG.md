@@ -30,6 +30,22 @@ All notable changes to this project are documented here. The format follows
   - the whole id/Fountainhead J2ME RPG family, and
     `tools/runtime_baseline.json`, the union of their runtime references.
 
+- Exceptions: a pending-exception slot per thread, tested after every call
+  that can throw (replaces setjmp); handler chains per exception range.
+- invokedynamic lowered at lift time: StringConcatFactory, LambdaMetafactory
+  (metafactory, altMetafactory with markers, bridges, serializable),
+  ObjectMethods (records), SwitchBootstraps typeSwitch/enumSwitch.
+- Default methods (most specific wins), itables for lifted interfaces,
+  direct calls for private/final targets, inherited field/static resolution.
+- Profile hook: `--profile`, `--header`, `--baseline`; host hooks
+  `j_on_idle`, `j_on_fatal`, `j_on_resource`, `j_on_property`. The runtime
+  no longer includes doomrpg's headers; J2ME is doomrpgrecomp's profile.
+- java.lang: boxes, Enum, Record, Objects, the Throwable family, PrintStream,
+  Java's Double/Float.toString; weak fallbacks for every runtime symbol a
+  lift references; `--main` program entry.
+- `tests/`: six Java programs (exceptions, concat, lambdas, records,
+  pattern switch, default methods); all match a reference OpenJDK 25.
+
 ### Fixed
 - From doomrpgrecomp's history: a Doom II RPG load crash in the runtime,
   with more robust crash logging.
