@@ -261,6 +261,17 @@ void  j_monitor_exit(jref o);        /* monitorexit; IllegalMonitorStateExceptio
 #define J_VOL(T, o, off) (*(volatile T *)((char *)(o) + (off)))
 #define J_VOLS(T, g)     (*(volatile T *)&(g))
 
+/* VarHandle accesses, lowered by the lifter (varhandle.c): the address, then
+ * get/set/cas/cax/gas (+ gaa/gor/gand/gxor for integers, gaa for F/D) */
+void *j_vh_addr(jref vh, jref c0, jint c1, int shape);  /* NULL: exception pending */
+#define J_VH_DECL(K, T) T j_vh_get_##K(void *p); void j_vh_set_##K(void *p, T v);     T j_vh_cax_##K(void *p, T e, T n); jint j_vh_cas_##K(void *p, T e, T n); T j_vh_gas_##K(void *p, T n);
+#define J_VH_ARITH_DECL(K, T) T j_vh_gaa_##K(void *p, T d); T j_vh_gor_##K(void *p, T d);     T j_vh_gand_##K(void *p, T d); T j_vh_gxor_##K(void *p, T d);
+J_VH_DECL(Z, jbyte) J_VH_DECL(B, jbyte) J_VH_DECL(C, jchar) J_VH_DECL(S, jshort) J_VH_DECL(I, jint)
+J_VH_DECL(J, jlong) J_VH_DECL(F, jfloat) J_VH_DECL(D, jdouble) J_VH_DECL(L, jref)
+J_VH_ARITH_DECL(Z, jbyte) J_VH_ARITH_DECL(B, jbyte) J_VH_ARITH_DECL(C, jchar) J_VH_ARITH_DECL(S, jshort)
+J_VH_ARITH_DECL(I, jint) J_VH_ARITH_DECL(J, jlong)
+jfloat j_vh_gaa_F(void *p, jfloat d); jdouble j_vh_gaa_D(void *p, jdouble d);
+
 /* ---- one-time static initialization --------------------------------------- */
 void  j_init_all(void);              /* generated */
 /* lazy <clinit> (JVMS 5.5): generated j_clinit_<cls>() returns at once when

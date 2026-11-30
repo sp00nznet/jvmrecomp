@@ -1,0 +1,12 @@
+get 5 volatile 5
+cas true false -> 6
+cax 6 -> 10
+getAndAdd 10 -> 13
+bitwise 13 269 269 -> 268
+long 1099511627776 -> 7
+ref true b -> c
+static 100 -> 105
+array 42 cas true -> 43
+ref array x
+index checked
+threads: 200000 200105

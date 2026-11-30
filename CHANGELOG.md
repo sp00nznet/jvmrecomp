@@ -85,8 +85,27 @@ All notable changes to this project are documented here. The format follows
   fields and constructors, `Method.invoke`, `Constructor.newInstance`,
   `Class.newInstance`, `Field` get/set, `getEnumConstants`, `isEnum`,
   `getModifiers`, and the reflective exceptions.
-- tests/: `Threads`, `Concurrent` (with the classlib) and `Reflect`; the
-  corpus is 10/10 on Linux and 30/30 (three runs each) built for Windows.
+- VarHandles (#1): the lifter lowers VarHandle's signature-polymorphic
+  access methods to `j_vh_addr` plus a typed helper (`varhandle.c`);
+  `MethodHandles.lookup()`, `findVarHandle`, `findStaticVarHandle`,
+  `arrayElementVarHandle`, the fences.
+- For the Project Zomboid server's startup (#1): `java.util.Locale`
+  (`locale.c`); `Runtime` shutdown hooks, `availableProcessors`,
+  `maxMemory`; `System.setOut/setErr`, properties with `setProperty` and the
+  standard keys, `loadLibrary`/`load` logged (no JNI yet) (`system.c`);
+  `PrintStream` on a file; `Class.getPackage`; Math/Integer/Long/Float/
+  Boolean/Character helpers and `compareTo` on every box (`lang4.c`); the
+  classlib's `File` gains mkdirs, delete, rename, listings and times, and
+  `FileOutputStream`, `FileWriter`, `FileReader`, `RandomAccessFile`,
+  `ThreadLocal`, `SimpleDateFormat` are new (natives in `fileio.c`).
+- Lifter fixes (#1): a `getstatic` of a lifted `ConstantValue` field reads
+  the constant (it was zero/null: `File.separator` across units); a lifted
+  class's native method with no implementation throws
+  `UnsatisfiedLinkError` (a weak stub in `_weak.c`) instead of failing to
+  link; `I.super.m()` where `I` inherits the default `m` from a
+  superinterface.
+- tests/: `Threads`, `Concurrent` (with the classlib), `Reflect` and
+  `VarHandles`; `Defaults` gains the inherited-default super call.
 
 ### Fixed
 - From doomrpgrecomp's history: a Doom II RPG load crash in the runtime,

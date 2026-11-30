@@ -61,6 +61,13 @@ D(m_java_lang_Boolean__booleanValue____Z)
 D(m_java_lang_Character__charValue____C)
 D(m_java_lang_Runtime__freeMemory____J)
 D(m_java_lang_Runtime__totalMemory____J)
+D(m_java_lang_Runtime__addShutdownHook__Ljava_lang_Thread__V)
+D(m_java_lang_Runtime__removeShutdownHook__Ljava_lang_Thread__Z)
+D(m_java_lang_Runtime__availableProcessors____I)
+D(m_java_lang_Runtime__maxMemory____J)
+D(m_java_lang_Runtime__gc____V)
+D(m_java_lang_Runtime__exit__I__V)
+D(m_java_lang_Runtime__halt__I__V)
 D(m_java_lang_Thread__start____V)
 D(m_java_lang_Thread__run____V)
 D(m_java_lang_Thread__setPriority__I__V)
@@ -188,6 +195,9 @@ D(m_java_lang_Class__getModifiers____I)
 D(m_java_lang_Class__isPrimitive____Z)
 D(m_java_lang_Class__isAnnotationPresent__Ljava_lang_Class__Z)
 D(m_java_lang_Class__getAnnotation__Ljava_lang_Class__Ljava_lang_annotation_Annotation)
+D(j_box_compare)
+D(m_java_lang_Class__getPackage____Ljava_lang_Package)
+D(m_java_lang_Class__getPackageName____Ljava_lang_String)
 #undef D
 
 #define M(n, d, f) { n, d, (void *)&f }
@@ -225,6 +235,8 @@ IFACE(CLASS_java_io_Serializable, "java/io/Serializable");
 /* ===== java.lang.Class ===================================================== */
 static const jmethod T_Class[] = {
     M("getSuperclass", "()Ljava/lang/Class;", m_java_lang_Class__getSuperclass____Ljava_lang_Class),
+    M("getPackage", "()Ljava/lang/Package;", m_java_lang_Class__getPackage____Ljava_lang_Package),
+    M("getPackageName", "()Ljava/lang/String;", m_java_lang_Class__getPackageName____Ljava_lang_String),
     M("getDeclaredMethods", "()[Ljava/lang/reflect/Method;", m_java_lang_Class__getDeclaredMethods____aLjava_lang_reflect_Method),
     M("getMethods", "()[Ljava/lang/reflect/Method;", m_java_lang_Class__getMethods____aLjava_lang_reflect_Method),
     M("getDeclaredConstructors", "()[Ljava/lang/reflect/Constructor;", m_java_lang_Class__getDeclaredConstructors____aLjava_lang_reflect_Constructor),
@@ -379,6 +391,10 @@ static const jmethod T_Box[] = {
     M("toString", "()Ljava/lang/String;", m_java_lang_Number__toString____Ljava_lang_String),    M("isNaN", "()Z", m_java_lang_Double__isNaN____Z),
     M("isInfinite", "()Z", m_java_lang_Double__isInfinite____Z),
     M("compareTo", "(Ljava/lang/Double;)I", m_java_lang_Double__compareTo__Ljava_lang_Double__I),
+    M("compareTo", "(Ljava/lang/Integer;)I", j_box_compare), M("compareTo", "(Ljava/lang/Long;)I", j_box_compare),
+    M("compareTo", "(Ljava/lang/Float;)I", j_box_compare), M("compareTo", "(Ljava/lang/Boolean;)I", j_box_compare),
+    M("compareTo", "(Ljava/lang/Character;)I", j_box_compare), M("compareTo", "(Ljava/lang/Short;)I", j_box_compare),
+    M("compareTo", "(Ljava/lang/Byte;)I", j_box_compare), M("compareTo", "(Ljava/lang/Object;)I", j_box_compare),
 };
 CLASS0(CLASS_java_lang_Number, "java/lang/Number", &CLASS_java_lang_Object, sizeof(jobject));
 CLASS(CLASS_java_lang_Integer, "java/lang/Integer", &CLASS_java_lang_Number, sizeof(BoxObj), T_Box);
@@ -394,6 +410,13 @@ CLASS(CLASS_java_lang_Character, "java/lang/Character", &CLASS_java_lang_Object,
 static const jmethod T_Runtime[] = {
     M("freeMemory", "()J", m_java_lang_Runtime__freeMemory____J),
     M("totalMemory", "()J", m_java_lang_Runtime__totalMemory____J),
+    M("addShutdownHook", "(Ljava/lang/Thread;)V", m_java_lang_Runtime__addShutdownHook__Ljava_lang_Thread__V),
+    M("removeShutdownHook", "(Ljava/lang/Thread;)Z", m_java_lang_Runtime__removeShutdownHook__Ljava_lang_Thread__Z),
+    M("availableProcessors", "()I", m_java_lang_Runtime__availableProcessors____I),
+    M("maxMemory", "()J", m_java_lang_Runtime__maxMemory____J),
+    M("gc", "()V", m_java_lang_Runtime__gc____V),
+    M("exit", "(I)V", m_java_lang_Runtime__exit__I__V),
+    M("halt", "(I)V", m_java_lang_Runtime__halt__I__V),
 };
 CLASS(CLASS_java_lang_Runtime, "java/lang/Runtime", &CLASS_java_lang_Object, sizeof(jobject), T_Runtime);
 
@@ -522,6 +545,7 @@ EXC(CLASS_java_lang_OutOfMemoryError, "java/lang/OutOfMemoryError", &CLASS_java_
 EXC(CLASS_java_lang_AssertionError, "java/lang/AssertionError", &CLASS_java_lang_Error);
 EXC(CLASS_java_lang_LinkageError, "java/lang/LinkageError", &CLASS_java_lang_Error);
 EXC(CLASS_java_lang_IncompatibleClassChangeError, "java/lang/IncompatibleClassChangeError", &CLASS_java_lang_LinkageError);
+EXC(CLASS_java_lang_UnsatisfiedLinkError, "java/lang/UnsatisfiedLinkError", &CLASS_java_lang_LinkageError);
 EXC(CLASS_java_lang_NoSuchFieldError, "java/lang/NoSuchFieldError", &CLASS_java_lang_IncompatibleClassChangeError);
 EXC(CLASS_java_lang_AbstractMethodError, "java/lang/AbstractMethodError", &CLASS_java_lang_IncompatibleClassChangeError);
 EXC(CLASS_java_lang_ExceptionInInitializerError, "java/lang/ExceptionInInitializerError", &CLASS_java_lang_LinkageError);

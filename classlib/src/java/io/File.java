@@ -1,7 +1,8 @@
 /* jvmrecomp classlib -- our own java.io.File (MIT). */
 package java.io;
 
-/* paths only, plus exists/length/isDirectory through the C runtime */
+/* paths, and the file system through the C runtime (runtime/src/fileio.c);
+ * ponytail: no toPath/toURI yet */
 public class File {
     public static final String separator = "/";
     public static final char separatorChar = '/';
@@ -28,7 +29,64 @@ public class File {
     public boolean equals(Object o) { return o instanceof File f && f.path.equals(path); }
     public int hashCode() { return path.hashCode() ^ 1234321; }
 
+    public long lastModified() { return mtime0(path); }
+    public boolean canRead() { return access0(path, 4); }
+    public boolean canWrite() { return access0(path, 2); }
+    public boolean setReadable(boolean b, boolean owner) { return exists(); }
+    public boolean setWritable(boolean b, boolean owner) { return exists(); }
+    public boolean setExecutable(boolean b, boolean owner) { return exists(); }
+    public boolean mkdir() { return mkdir0(path); }
+    public boolean mkdirs() {
+        if (exists()) return false;
+        if (mkdir()) return true;
+        File p = getParentFile();
+        return p != null && (p.mkdirs() || p.exists()) && mkdir();
+    }
+    public boolean delete() { return delete0(path); }
+    public boolean renameTo(File dest) { return rename0(path, dest.path); }
+    public boolean createNewFile() throws IOException {
+        int r = create0(path);
+        if (r < 0) throw new IOException("cannot create " + path);
+        return r == 1;
+    }
+    public String[] list() { return list0(path); }
+    public String[] list(FilenameFilter filter) {
+        String[] all = list0(path);
+        if (all == null || filter == null) return all;
+        int n = 0;
+        for (String s : all) if (filter.accept(this, s)) n++;
+        String[] r = new String[n];
+        n = 0;
+        for (String s : all) if (filter.accept(this, s)) r[n++] = s;
+        return r;
+    }
+    public File[] listFiles() { return listFiles((FilenameFilter) null); }
+    public File[] listFiles(FilenameFilter filter) {
+        String[] names = list(filter);
+        if (names == null) return null;
+        File[] r = new File[names.length];
+        for (int i = 0; i < names.length; i++) r[i] = new File(this, names[i]);
+        return r;
+    }
+    public File[] listFiles(FileFilter filter) {
+        File[] all = listFiles();
+        if (all == null || filter == null) return all;
+        int n = 0;
+        for (File f : all) if (filter.accept(f)) n++;
+        File[] r = new File[n];
+        n = 0;
+        for (File f : all) if (filter.accept(f)) r[n++] = f;
+        return r;
+    }
+
     private static native String cwd0();
+    private static native boolean mkdir0(String path);
+    private static native boolean delete0(String path);
+    private static native boolean rename0(String from, String to);
+    private static native long mtime0(String path);
+    private static native int create0(String path);
+    private static native String[] list0(String path);
+    private static native boolean access0(String path, int mode);
     private static native int stat0(String path);      /* -1 missing, 0 file, 1 directory */
     private static native long size0(String path);
 }

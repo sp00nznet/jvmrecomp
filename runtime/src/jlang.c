@@ -384,8 +384,8 @@ jref S_java_lang_Boolean__TYPE__Ljava_lang_Class, S_java_lang_Byte__TYPE__Ljava_
      S_java_lang_Integer__TYPE__Ljava_lang_Class, S_java_lang_Long__TYPE__Ljava_lang_Class,
      S_java_lang_Float__TYPE__Ljava_lang_Class, S_java_lang_Double__TYPE__Ljava_lang_Class,
      S_java_lang_Void__TYPE__Ljava_lang_Class;
-/* ponytail: Charset and Locale constants are bare markers (all text is UTF-8,
- * formatting is locale-free) */
+/* ponytail: Charset constants are bare markers (all text is UTF-8); Locale
+ * objects carry only their tag (locale.c) and formatting is locale-free */
 jref S_java_nio_charset_StandardCharsets__UTF_8__Ljava_nio_charset_Charset,
      S_java_nio_charset_StandardCharsets__US_ASCII__Ljava_nio_charset_Charset,
      S_java_nio_charset_StandardCharsets__ISO_8859_1__Ljava_nio_charset_Charset,
@@ -411,9 +411,10 @@ void j_runtime_init(void) {
     S_java_nio_charset_StandardCharsets__UTF_8__Ljava_nio_charset_Charset = j_new(&CLASS_java_lang_Object);
     S_java_nio_charset_StandardCharsets__US_ASCII__Ljava_nio_charset_Charset = j_new(&CLASS_java_lang_Object);
     S_java_nio_charset_StandardCharsets__ISO_8859_1__Ljava_nio_charset_Charset = j_new(&CLASS_java_lang_Object);
-    S_java_util_Locale__ENGLISH__Ljava_util_Locale = j_new(&CLASS_java_lang_Object);
-    S_java_util_Locale__ROOT__Ljava_util_Locale = j_new(&CLASS_java_lang_Object);
-    S_java_util_Locale__US__Ljava_util_Locale = j_new(&CLASS_java_lang_Object);
+    { jref j_locale_new(const char *lang, const char *country);
+      S_java_util_Locale__ENGLISH__Ljava_util_Locale = j_locale_new("en", "");
+      S_java_util_Locale__ROOT__Ljava_util_Locale = j_locale_new("", "");
+      S_java_util_Locale__US__Ljava_util_Locale = j_locale_new("en", "US"); }
     S_java_lang_System__out__Ljava_io_PrintStream = j_new(&CLASS_java_io_PrintStream);
     S_java_lang_System__err__Ljava_io_PrintStream = j_new(&CLASS_java_io_PrintStream);
     ((PrintStreamObj *)S_java_lang_System__err__Ljava_io_PrintStream)->to_stderr = 1;
@@ -454,15 +455,8 @@ jlong m_java_lang_System__nanoTime____J(void) {
     return (jlong)ts.tv_sec * 1000000000 + ts.tv_nsec;
 #endif
 }
-void m_java_lang_System__gc____V(void) { /* no GC yet */ }
-jref m_java_lang_System__getProperty__Ljava_lang_String__Ljava_lang_String(jref key) {
-    if (!key) { j_throw_npe(); return 0; }
-    if (!j_on_property) return 0;
-    char *k = j_string_to_cstr(key);
-    jref r = j_on_property(k);
-    free(k);
-    return r;
-}
+/* System.gc: threads.c */
+/* System.getProperty, setProperty, setOut, loadLibrary: system.c */
 void m_java_lang_System__exit__I__V(jint code) { fflush(stdout); exit(code); }
 jint m_java_lang_System__identityHashCode__Ljava_lang_Object__I(jref o) {
     return o ? m_java_lang_Object__hashCode____I(o) : 0;
@@ -560,6 +554,7 @@ THROWABLE_CTORS(java_lang_StringIndexOutOfBoundsException)
 THROWABLE_CTORS(java_lang_NumberFormatException)
 THROWABLE_CTORS(java_lang_InterruptedException)
 THROWABLE_CTORS(java_lang_IllegalMonitorStateException)
+THROWABLE_CTORS(java_lang_UnsatisfiedLinkError)
 THROWABLE_CTORS(java_lang_IllegalThreadStateException)
 THROWABLE_CTORS(java_lang_SecurityException)
 THROWABLE_CTORS(java_lang_CloneNotSupportedException)

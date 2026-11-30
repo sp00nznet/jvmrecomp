@@ -551,3 +551,41 @@ RCLASS(CLASS_java_lang_reflect_Constructor, "java/lang/reflect/Constructor", T_C
 RCLASS(CLASS_java_lang_reflect_Field, "java/lang/reflect/Field", T_Field);
 
 /* java.lang.reflect.Array: jlang3.c */
+
+/* ---- java.lang.Package: a name (ponytail: no manifest attributes) -------------------- */
+typedef struct PackageObj { jobject hdr; jref name; } PackageObj;
+extern const jclass CLASS_java_lang_Package;
+static jref package_name(const jclass *c) {
+    const char *n = c && c->name ? c->name : "";
+    const char *slash = strrchr(n, '/');
+    char b[512];
+    size_t l = slash ? (size_t)(slash - n) : 0;
+    if (l >= sizeof b) l = sizeof b - 1;
+    memcpy(b, n, l); b[l] = 0;
+    for (char *p = b; *p; p++) if (*p == '/') *p = '.';
+    return j_string_from_utf8(b, -1);
+}
+jref m_java_lang_Class__getPackageName____Ljava_lang_String(jref t) { return package_name(target(t)); }
+jref m_java_lang_Class__getPackage____Ljava_lang_Package(jref t) {
+    if (target(t)->name && target(t)->name[0] == '[') return 0;
+    PackageObj *p = (PackageObj *)j_new(&CLASS_java_lang_Package);
+    p->name = package_name(target(t));
+    return (jref)p;
+}
+static jref pkg_name(jref s) { return ((PackageObj *)s)->name; }
+static jref pkg_null(jref s) { (void)s; return 0; }
+static jref pkg_tostr(jref s) {
+    jref sb = j_cat_begin();
+    j_cat_utf8(sb, "package "); j_cat_str(sb, ((PackageObj *)s)->name);
+    return j_cat_end(sb);
+}
+static const jmethod T_Package[] = {
+    M("getName", "()Ljava/lang/String;", pkg_name),
+    M("getImplementationVersion", "()Ljava/lang/String;", pkg_null),
+    M("getImplementationTitle", "()Ljava/lang/String;", pkg_null),
+    M("getImplementationVendor", "()Ljava/lang/String;", pkg_null),
+    M("getSpecificationVersion", "()Ljava/lang/String;", pkg_null),
+    M("getSpecificationTitle", "()Ljava/lang/String;", pkg_null),
+    M("toString", "()Ljava/lang/String;", pkg_tostr),
+};
+RCLASS(CLASS_java_lang_Package, "java/lang/Package", T_Package);

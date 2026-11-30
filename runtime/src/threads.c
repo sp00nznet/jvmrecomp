@@ -41,6 +41,7 @@
 #include <time.h>
 #include <setjmp.h>
 #include <sched.h>
+#include <unistd.h>
 #endif
 
 int j_thread_mode = J_THREADS_AUTO;
@@ -746,3 +747,52 @@ void j_threads_wait_nondaemon(void) {
     while (g_nondaemon > 0) cv_wait(&g_reg_cv, &g_reg, -1);
     mx_unlock(&g_reg);
 }
+
+/* ---- java.lang.Runtime: shutdown hooks, processors -------------------------------- */
+/* Hooks run at exit (System.exit or the end of main), one after another on
+ * the exiting thread. ponytail: the JVM starts them concurrently. */
+static jref g_hooks[64];            /* in data: scanned */
+static int g_nhooks, g_hooks_ran;
+static void run_hooks(void) {
+    if (g_hooks_ran) return;
+    g_hooks_ran = 1;
+    for (int i = 0; i < g_nhooks; i++) {
+        jref h = g_hooks[i];
+        if (!h) continue;
+        jref saved = J_EXC;
+        J_EXC = NULL;
+        typedef void (*runfn)(jref);
+        ((runfn)j_vfind(h->cls, "run", "()V"))(h);
+        J_EXC = saved;
+    }
+    fflush(stdout);
+}
+void m_java_lang_Runtime__addShutdownHook__Ljava_lang_Thread__V(jref rt, jref t) {
+    (void)rt;
+    if (!t) { j_throw_npe(); return; }
+    j_rt_lock();
+    if (g_nhooks == 0) atexit(run_hooks);
+    if (g_nhooks < (int)(sizeof g_hooks / sizeof g_hooks[0])) g_hooks[g_nhooks++] = t;
+    j_rt_unlock();
+}
+jint m_java_lang_Runtime__removeShutdownHook__Ljava_lang_Thread__Z(jref rt, jref t) {
+    (void)rt;
+    int found = 0;
+    j_rt_lock();
+    for (int i = 0; i < g_nhooks; i++) if (g_hooks[i] == t) { g_hooks[i] = NULL; found = 1; }
+    j_rt_unlock();
+    return found;
+}
+jint m_java_lang_Runtime__availableProcessors____I(jref rt) {
+    (void)rt;
+#ifdef _WIN32
+    SYSTEM_INFO si; GetSystemInfo(&si); return (jint)si.dwNumberOfProcessors;
+#else
+    long n = sysconf(_SC_NPROCESSORS_ONLN); return n > 0 ? (jint)n : 1;
+#endif
+}
+jlong m_java_lang_Runtime__maxMemory____J(jref rt) { (void)rt; return (jlong)16 << 30; }
+void m_java_lang_Runtime__gc____V(jref rt) { (void)rt; j_gc(); }
+void m_java_lang_System__gc____V(void) { j_gc(); }
+void m_java_lang_Runtime__exit__I__V(jref rt, jint code) { (void)rt; fflush(stdout); exit(code); }
+void m_java_lang_Runtime__halt__I__V(jref rt, jint code) { (void)rt; fflush(stdout); _Exit(code); }

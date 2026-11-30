@@ -52,6 +52,13 @@ public class Defaults {
     interface Transformer<T> { T apply(T t); default T twice(T t) { return apply(apply(t)); } }
     static class Upper implements Transformer<String> { public String apply(String s) { return s.toUpperCase() + "!"; } }
 
+    // I.super.m() where I inherits the default m from its superinterface
+    interface Quiet extends Loud { }
+    static class Mouse implements Quiet {
+        public String name() { return "mouse"; }
+        @Override public String speak() { return "squeak, " + Quiet.super.speak(); }
+    }
+
     public static void main(String[] args) {
         Animal[] zoo = { new Dog(), new Cat(), new Lion(), new Parrot(), new Derived(), new MoreDerived(), Animal.of("ghost") };
         for (Animal a : zoo) System.out.println(a.intro());
@@ -70,5 +77,6 @@ public class Defaults {
         for (int round = 0; round < 100; round++)
             for (Animal a : zoo) total += a.speak().length();
         System.out.println("total " + total);
+        System.out.println(new Mouse().speak());
     }
 }

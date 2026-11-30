@@ -56,7 +56,7 @@ platform the runtime doesn't cover: doomrpgrecomp's J2ME profile
 
 **No release yet; M0 done.** Lifts modern class files (v49-v69) with
 invokedynamic, default methods and pending-slot exceptions, with real
-threads and reflection; ten Java test programs match a reference OpenJDK
+threads, reflection and VarHandles; eleven Java test programs match a reference OpenJDK
 (built for Linux and for Windows), and doomrpgrecomp builds on it.
 
 | Part | State |
