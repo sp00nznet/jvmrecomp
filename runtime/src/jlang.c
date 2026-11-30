@@ -1,13 +1,11 @@
 /*
  * jlang.c -- java.lang (Object, Class, the boxes, Math, System, Runtime,
- * Thread, Throwable and its family, Enum, Record, Objects), java.io's
+ * Throwable and its family, Enum, Record, Objects), java.io's
  * PrintStream for System.out/err, java.util's Vector and Random, and the
  * helpers the lowered invokedynamic forms call (boxing, record hashing and
  * equality, switch labels).
  *
- * Threading model: single thread. Thread.start() runs run() inline, and
- * sleep/yield/wait call the host's j_on_idle hook (a game pumps its window
- * there). Real threads are M1 work.
+ * Thread, monitors and wait/notify are in threads.c.
  */
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L     /* clock_gettime */
@@ -53,11 +51,7 @@ jref m_java_lang_Object__clone____Ljava_lang_Object(jref this_) {
     memcpy(c, this_, n);
     return c;
 }
-/* Single thread: there is no other thread to wait for or notify. */
-void m_java_lang_Object__wait____V(jref this_) { (void)this_; if (j_on_idle) j_on_idle(0); }
-void m_java_lang_Object__wait__J__V(jref this_, jlong ms) { (void)this_; if (j_on_idle) j_on_idle((int)ms); }
-void m_java_lang_Object__notify____V(jref this_) { (void)this_; }
-void m_java_lang_Object__notifyAll____V(jref this_) { (void)this_; }
+/* wait/notify: threads.c */
 
 jint j_hashcode(jref o) {
     if (!o) return 0;
@@ -83,9 +77,14 @@ jref j_make_class_object(const jclass *target) {
 struct classobj { const jclass *cls; jref obj; struct classobj *next; };
 static struct classobj *g_classobjs;
 jref j_class_object(const jclass *cls) {
-    for (struct classobj *c = g_classobjs; c; c = c->next) if (c->cls == cls) return c->obj;
-    struct classobj *c = (struct classobj *)j_alloc(sizeof *c);
-    c->cls = cls; c->obj = j_make_class_object(cls); c->next = g_classobjs; g_classobjs = c;
+    j_rt_lock();
+    struct classobj *c = g_classobjs;
+    while (c && c->cls != cls) c = c->next;
+    if (!c) {
+        c = (struct classobj *)j_alloc(sizeof *c);
+        c->cls = cls; c->obj = j_make_class_object(cls); c->next = g_classobjs; g_classobjs = c;
+    }
+    j_rt_unlock();
     return c->obj;
 }
 jref m_java_lang_Class__getName____Ljava_lang_String(jref this_) {
@@ -102,12 +101,7 @@ jint m_java_lang_Class__isInstance__Ljava_lang_Object__Z(jref this_, jref o) {
     return j_instanceof(o, ((ClassObj *)this_)->target);
 }
 jint m_java_lang_Class__desiredAssertionStatus____Z(jref this_) { (void)this_; return 0; }
-/* ponytail: no closed-world class table yet (M1, with reflection); a Class
- * that names no class, which is all the J2ME games use it for */
-jref m_java_lang_Class__forName__Ljava_lang_String__Ljava_lang_Class(jref name) {
-    (void)name;
-    return j_make_class_object(0);
-}
+/* Class.forName: reflect2.c */
 /* resources are the host's: a game's files, a jar's entries (j_on_resource) */
 jref m_java_lang_Class__getResourceAsStream__Ljava_lang_String__Ljava_io_InputStream(jref this_, jref name) {
     (void)this_;
@@ -133,7 +127,7 @@ static jref box_new(const jclass *c) { return j_new(c); }
     jref j_box_##T(jint v) {                                                   \
         if (v >= (LO) && v <= (HI)) {                                          \
             jref *slot = &cache_##T[v - (LO)];                                 \
-            if (!*slot) { *slot = box_new(&CLS); ((BoxObj *)*slot)->v.FIELD = v; } \
+            if (!*slot) { jref b_ = box_new(&CLS); ((BoxObj *)b_)->v.FIELD = v; *slot = b_; } \
             return *slot;                                                      \
         }                                                                      \
         jref b = box_new(&CLS); ((BoxObj *)b)->v.FIELD = v; return b;          \
@@ -147,7 +141,7 @@ jref j_box_J(jlong v) {
     static jref cache[256];
     if (v >= -128 && v <= 127) {
         jref *slot = &cache[v + 128];
-        if (!*slot) { *slot = box_new(&CLASS_java_lang_Long); ((BoxObj *)*slot)->v.j = v; }
+        if (!*slot) { jref b = box_new(&CLASS_java_lang_Long); ((BoxObj *)b)->v.j = v; *slot = b; }
         return *slot;
     }
     jref b = box_new(&CLASS_java_lang_Long); ((BoxObj *)b)->v.j = v; return b;
@@ -402,6 +396,7 @@ extern const jclass PRIM_boolean, PRIM_byte, PRIM_char, PRIM_short, PRIM_int, PR
 void j_runtime_init(void) {
     if (S_java_lang_System__out__Ljava_io_PrintStream) return;
     { void j_stats_init(void); j_stats_init(); }
+    j_threads_init();
     S_java_lang_Boolean__TRUE__Ljava_lang_Boolean = j_box_Z(1);
     S_java_lang_Boolean__FALSE__Ljava_lang_Boolean = j_box_Z(0);
     S_java_lang_Boolean__TYPE__Ljava_lang_Class = j_class_object(&PRIM_boolean);
@@ -533,33 +528,7 @@ jref m_java_lang_Runtime__getRuntime____Ljava_lang_Runtime(void) {
 jlong m_java_lang_Runtime__freeMemory____J(jref this_)  { (void)this_; return 2 * 1024 * 1024; }
 jlong m_java_lang_Runtime__totalMemory____J(jref this_) { (void)this_; return 4 * 1024 * 1024; }
 
-/* ===== Thread ============================================================== */
-void m_java_lang_Thread___init_____V(jref this_) { (void)this_; }
-void m_java_lang_Thread___init___Ljava_lang_Runnable__V(jref this_, jref runnable) {
-    ((ThreadObj *)this_)->runnable = runnable;
-}
-void m_java_lang_Thread__run____V(jref this_) {
-    jref r = ((ThreadObj *)this_)->runnable;
-    if (!r) return;
-    typedef void (*runfn)(jref);
-    ((runfn)j_vfind(r->cls, "run", "()V"))(r);
-}
-/* single thread: run() inline; an exception escaping it ends the program,
- * as an uncaught exception in the game's only thread would */
-void m_java_lang_Thread__start____V(jref this_) {
-    typedef void (*runfn)(jref);
-    ((runfn)j_vfind(this_->cls, "run", "()V"))(this_);
-    if (J_EXC) j_uncaught();
-}
-void m_java_lang_Thread__sleep__J__V(jlong ms) { if (j_on_idle) j_on_idle((int)ms); }
-void m_java_lang_Thread__yield____V(void) { if (j_on_idle) j_on_idle(0); }
-void m_java_lang_Thread__setPriority__I__V(jref this_, jint p) { (void)this_; (void)p; }
-void m_java_lang_Thread__join____V(jref this_) { (void)this_; /* ran inline; already done */ }
-static ThreadObj g_main_thread;
-jref m_java_lang_Thread__currentThread____Ljava_lang_Thread(void) {
-    if (!g_main_thread.hdr.cls) g_main_thread.hdr.cls = &CLASS_java_lang_Thread;
-    return (jref)&g_main_thread;
-}
+/* ===== Thread: threads.c ================================================== */
 
 /* ===== Throwable family ===================================================== */
 static void thr_init(jref t, jref msg, jref cause) {
@@ -590,6 +559,8 @@ THROWABLE_CTORS(java_lang_ArrayIndexOutOfBoundsException)
 THROWABLE_CTORS(java_lang_StringIndexOutOfBoundsException)
 THROWABLE_CTORS(java_lang_NumberFormatException)
 THROWABLE_CTORS(java_lang_InterruptedException)
+THROWABLE_CTORS(java_lang_IllegalMonitorStateException)
+THROWABLE_CTORS(java_lang_IllegalThreadStateException)
 THROWABLE_CTORS(java_lang_SecurityException)
 THROWABLE_CTORS(java_lang_CloneNotSupportedException)
 THROWABLE_CTORS(java_lang_OutOfMemoryError)

@@ -1,0 +1,19 @@
+main is main
+synchronized: 400000 400000 400000
+default names: Thread-0 Thread-3
+worker-1 sum 500500 alive false
+producer/consumer total 2400020000
+spinner stopped true
+sleeper interrupted, flag false
+waiter wait interrupted
+timed wait returned true
+join(20) still alive true
+after join alive false
+notify without the lock: IllegalMonitorStateException
+bad priority rejected
+second start rejected
+clinit once: inits 1 values 42424242
+gc with threads: true true true true
+after uncaught: alive false
+main returns
+late thread done

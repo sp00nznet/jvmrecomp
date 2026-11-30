@@ -18,6 +18,10 @@
  *    and jumps to the matching handler, or returns with it still pending.
  *    No setjmp: locals survive, and a try costs nothing until a throw.
  *
+ * Threads: real OS threads (threads.c). `synchronized` and monitorenter/exit
+ * use per-object monitors; volatile fields are read and written through
+ * J_VOL/J_VOLS (a fence after each store); <clinit> is thread-safe.
+ *
  * Profiles (platform APIs that aren't java.*, e.g. J2ME) live in the user
  * project; the lifter's --profile hook adds their header to the generated one.
  */
@@ -48,8 +52,10 @@ typedef jobject *jref;      /* a reference is a pointer to an object header */
 
 #if defined(__GNUC__) || defined(__clang__)
 #define J_UNLIKELY(x) __builtin_expect(!!(x), 0)
+#define J_LIKELY(x)   __builtin_expect(!!(x), 1)
 #else
 #define J_UNLIKELY(x) (x)
+#define J_LIKELY(x)   (x)
 #endif
 
 /* ---- class metadata -------------------------------------------------------- */
@@ -102,6 +108,13 @@ typedef struct EnumObj {
 typedef struct ThreadObj {
     jobject hdr;
     jref    runnable;
+    jref    name;
+    jref    handler;        /* its UncaughtExceptionHandler, or null */
+    void   *native;         /* the runtime's per-thread record while it runs */
+    jlong   id;
+    jint    priority;
+    jbyte   daemon, started, alive;
+    volatile jbyte interrupted;
 } ThreadObj;
 
 #define J_BASE_java_lang_Object     ((uint32_t)sizeof(jobject))
@@ -232,7 +245,29 @@ jint  j_f2i(jfloat v);  jlong j_f2l(jfloat v);
 jint  j_d2i(jdouble v); jlong j_d2l(jdouble v);
 jdouble j_drem(jdouble a, jdouble b);
 
+/* ---- threads and monitors (threads.c) ---------------------------------------- */
+void  j_monitor_enter(jref o);       /* monitorenter; NPE pending on null */
+void  j_monitor_exit(jref o);        /* monitorexit; IllegalMonitorStateException if not owner */
+
+/* volatile fields: a volatile access the compiler can't cache or reorder,
+ * and a full fence after a store (sequential consistency; on x86-64 loads
+ * already have acquire order) */
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+#define J_FENCE() __faststorefence()
+#else
+#define J_FENCE() __atomic_thread_fence(__ATOMIC_SEQ_CST)
+#endif
+#define J_VOL(T, o, off) (*(volatile T *)((char *)(o) + (off)))
+#define J_VOLS(T, g)     (*(volatile T *)&(g))
+
 /* ---- one-time static initialization --------------------------------------- */
 void  j_init_all(void);              /* generated */
+/* lazy <clinit> (JVMS 5.5): generated j_clinit_<cls>() returns at once when
+ * st == 2, else runs the initializer between begin (returns 1) and end; a
+ * thread that finds another one initializing waits for it */
+typedef struct { volatile int st; void *volatile owner; } j_clinit_state;
+int   j_clinit_begin(j_clinit_state *cs);
+void  j_clinit_end(j_clinit_state *cs);
 
 #endif /* JVM_JVM_H */

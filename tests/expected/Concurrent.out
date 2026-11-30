@@ -1,0 +1,7 @@
+atomics: 200000 400000
+cas loop: 80000
+one winner: 1
+ref: ab false truec
+ReentrantLock: 80000 locked false
+ConcurrentHashMap: 20000 49990000
+ConcurrentLinkedQueue: 199980000 empty true

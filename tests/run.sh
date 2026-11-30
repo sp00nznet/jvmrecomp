@@ -41,11 +41,20 @@ for T in $TESTS; do
      grep -q "errors: [1-9]" "$D/scan.log"; then
     echo "FAIL $T: class reader (see $D/scan.log)"; fail=$((fail+1)); failed="$failed $T"; continue
   fi
-  if ! "$PY" "$ROOT/tools/jrecomp.py" translate "$D/classes" -o "$D/gen" --main "$T" > "$D/lift.log" 2>&1; then
+  # a test whose first line says "uses classlib" is lifted with our java.*
+  CL=""
+  if head -1 "$ROOT/tests/java/$T.java" | grep -q "uses classlib"; then
+    find "$ROOT/classlib/src" -name '*.java' > "$D/classlib.list"
+    if ! "$JAVAC" --patch-module java.base="$ROOT/classlib/src" -d "$D/classlib" @"$D/classlib.list" > "$D/classlib.log" 2>&1; then
+      echo "FAIL $T: classlib javac (see $D/classlib.log)"; fail=$((fail+1)); failed="$failed $T"; continue
+    fi
+    CL="$D/classlib"
+  fi
+  if ! "$PY" "$ROOT/tools/jrecomp.py" translate "$D/classes" $CL -o "$D/gen" --main "$T" > "$D/lift.log" 2>&1; then
     echo "FAIL $T: lift (see $D/lift.log)"; fail=$((fail+1)); failed="$failed $T"; continue
   fi
-  if ! $CC -std=c11 -O1 -g -fwrapv -fno-strict-aliasing -w -I "$ROOT/runtime/include" -I "$D/gen" \
-       "$D"/gen/*.c "$ROOT"/runtime/src/*.c -lm -o "$D/$T.bin" > "$D/cc.log" 2>&1; then
+  if ! $CC -std=c11 -O1 -pthread -g -fwrapv -fno-strict-aliasing -w -I "$ROOT/runtime/include" -I "$D/gen" \
+       "$D"/gen/*.c "$ROOT"/runtime/src/*.c -lm -lpthread -o "$D/$T.bin" > "$D/cc.log" 2>&1; then
     echo "FAIL $T: C build (see $D/cc.log)"; fail=$((fail+1)); failed="$failed $T"; continue
   fi
   "$D/$T.bin" > "$D/actual.out" 2> "$D/actual.err"

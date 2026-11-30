@@ -47,7 +47,7 @@ platform the runtime doesn't cover: doomrpgrecomp's J2ME profile
 | Directory | Contents |
 |---|---|
 | `tools/` | `classfile.py` (class-file reader, v45-v69), `translate.py` (bytecode → C), `indy.py` (invokedynamic lowering), `layout.py`, `mangle.py`, `opcodes.py`, `scan.py`, `jrecomp.py` (driver) |
-| `runtime/` | object model, dispatch, arrays, exceptions (`jvm_core.c`), Java strings, class metadata, java.lang/java.util slices |
+| `runtime/` | object model, dispatch, arrays, exceptions (`jvm_core.c`), threads and monitors (`threads.c`), the collector (`gc.c`), reflection (`reflect.c`, `reflect2.c`), Java strings, class metadata, java.lang/java.util slices |
 | `classlib/` | empty: our own java.*, see [classlib/README.md](classlib/README.md) |
 | `tests/` | the Java corpus (`run.sh`) and the doomrpg regression rule |
 | `docs/design.md` | the design |
@@ -55,8 +55,9 @@ platform the runtime doesn't cover: doomrpgrecomp's J2ME profile
 ## Status
 
 **No release yet; M0 done.** Lifts modern class files (v49-v69) with
-invokedynamic, default methods and pending-slot exceptions; six Java test
-programs match a reference OpenJDK, and doomrpgrecomp builds on it.
+invokedynamic, default methods and pending-slot exceptions, with real
+threads and reflection; ten Java test programs match a reference OpenJDK
+(built for Linux and for Windows), and doomrpgrecomp builds on it.
 
 | Part | State |
 |---|---|
@@ -65,10 +66,11 @@ programs match a reference OpenJDK, and doomrpgrecomp builds on it.
 | Class files v49–v69 (StackMapTable, nest-mates, records, sealed) | read by `classfile.py`; `jrecomp scan` parses all 23,692 classes of Project Zomboid 42.22 (v49..v69) |
 | invokedynamic (string concat, lambdas, records, pattern switch) | lowered at lift time (`tools/indy.py`): all six bootstraps PZ 42.22 uses |
 | Exceptions | pending slot per thread, tested after each call that can throw; no implicit NPE on field access yet |
-| GC | conservative stop-the-world mark-sweep over 64 KB pages (`gc.c`); single thread |
-| Threads | single thread; `monitorenter`/`monitorexit` are no-ops |
+| GC | conservative stop-the-world mark-sweep over 64 KB pages (`gc.c`); stops every thread (suspension, no safepoint polls) and scans their stacks |
+| Threads | OS threads (`threads.c`, Win32 or pthreads): `Thread`, `synchronized` and monitorenter/exit, wait/notify, interrupts, volatile fields, thread-safe `<clinit>`, daemon threads; a cooperative host can keep the old run-inline model (`j_thread_mode`) |
 | Interfaces | default methods (most specific wins), itables for lifted interfaces |
-| Reflection, JNI | field metadata by name (`_fields.c`, field updaters); no `Method.invoke`, no JNI |
+| Reflection | generated metadata (`_reflect.c`, `_fields.c`): `Class.forName` on the closed world, declared/public methods, fields and constructors, `Method.invoke`, `Constructor.newInstance`, `Field` get/set, `getEnumConstants`; no annotations or generic signatures |
+| JNI | none yet |
 | Class library | java.lang, String.format, a regex engine, Random and more in C (`runtime/`); java.util collections, java.io, atomics, locks, dates in Java (`classlib/`), compiled with `javac --patch-module` and lifted with the program |
 | doomrpgrecomp built on jvmrecomp | yes, as a submodule; its six games boot headless on netlab |
 

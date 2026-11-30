@@ -88,12 +88,16 @@ static struct intern *g_intern = NULL;
 void **j_intern_head_slot(void) { return (void **)&g_intern; }
 
 jref j_strlit(const char *utf8) {
-    for (struct intern *it = g_intern; it; it = it->next)
-        if (it->key == utf8) return it->val;
-    jref s = j_string_from_utf8(utf8, -1);
-    struct intern *it = (struct intern *)j_alloc(sizeof *it);
-    it->key = utf8; it->val = s; it->next = g_intern; g_intern = it;
-    return s;
+    j_rt_lock();
+    struct intern *it = g_intern;
+    while (it && it->key != utf8) it = it->next;
+    if (!it) {
+        jref s = j_string_from_utf8(utf8, -1);
+        it = (struct intern *)j_alloc(sizeof *it);
+        it->key = utf8; it->val = s; it->next = g_intern; g_intern = it;
+    }
+    j_rt_unlock();
+    return it->val;
 }
 
 /* ---- String.valueOf(Object) ------------------------------------------------ */

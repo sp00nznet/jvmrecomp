@@ -28,6 +28,7 @@ extern declarations and weak fallbacks.
 from __future__ import annotations
 
 import classfile
+from classfile import ACC_SYNCHRONIZED, ACC_VOLATILE
 import mangle
 import opcodes
 from layout import (Program, comp_ctype, type_tag, parse_method_descriptor)
@@ -465,7 +466,38 @@ class _MethodGen:
         # st0_a may have been added by the chains after the declarations
         if self.chains and not any(l.startswith("    jref st0_a ") for l in out):
             out.insert(1, "    jref st0_a = 0;")
+        if ml.access & ACC_SYNCHRONIZED:
+            return self._synchronized(out)
         return "\n".join(out)
+
+    def _synchronized(self, out):
+        """ACC_SYNCHRONIZED: the method's body becomes a static function and
+        the method a wrapper that holds the monitor of `this` (or of the
+        class object) around it, released on return and on a throw."""
+        ml = self.ml
+        body = ml.cfn + "__sync"
+        out[0] = "static " + ml.c_signature(body) + " {"
+        args = ([] if ml.is_static else ["this_"]) + ["a%d" % i for i in range(len(ml.params))]
+        if ml.is_static:
+            self.cg.note_class(ml.owner)
+            lock = "j_class_object(&%s)" % mangle.class_descriptor(ml.owner)
+        else:
+            lock = "this_"
+        call = "%s(%s)" % (body, ", ".join(args))
+        w = [ml.c_signature() + " {",
+             "    jref _lk = %s;" % lock,
+             "    j_monitor_enter(_lk);"]
+        if self.ret_c == "void":
+            w += ["    %s;" % call, "    j_monitor_exit(_lk);", "}"]
+        else:
+            w += ["    %s _r = %s;" % (self.ret_c, call), "    j_monitor_exit(_lk);",
+                  "    return _r;", "}"]
+        return "\n".join(out) + "\n" + "\n".join(w)
+
+    def _volatile_static(self, owner, fname, desc):
+        cl = self.prog.classes.get(owner)
+        return bool(cl and any(f.name == fname and f.desc == desc and f.access & ACC_VOLATILE
+                               for f in cl.static_fields))
 
     def _clinit_guard(self, owner):
         """`j_clinit_<owner>();` before an active use of a lifted class that
@@ -624,6 +656,8 @@ class _MethodGen:
             self.cg.note_static(owner, fname, desc, _storage_ctype(desc))
             guard = self._clinit_guard(owner)
             if guard: emit(guard)
+            if self._volatile_static(owner, fname, desc):
+                g = "J_VOLS(%s, %s)" % (_storage_ctype(desc), g)
             emit("%s = %s;" % (S(h, type_tag(desc)), g)); return
         if name == "putstatic":
             owner, fname, desc = self.cp.ref(operands[0])
@@ -632,6 +666,9 @@ class _MethodGen:
             self.cg.note_static(owner, fname, desc, _storage_ctype(desc))
             guard = self._clinit_guard(owner)
             if guard: emit(guard)
+            if self._volatile_static(owner, fname, desc):
+                emit("J_VOLS(%s, %s) = %s; J_FENCE();" % (_storage_ctype(desc), g,
+                                                         S(h - 1, type_tag(desc)))); return
             emit("%s = %s;" % (g, S(h - 1, type_tag(desc)))); return
         # ponytail: no implicit NullPointerException on field access (a null
         # receiver faults); add a check here when a program catches one.
@@ -649,11 +686,17 @@ class _MethodGen:
         if name == "getfield":
             owner, fname, desc = self.cp.ref(operands[0])
             fl = self.prog.resolve_instance_field(owner, fname, desc)
+            if fl.access & ACC_VOLATILE:
+                emit("%s = J_VOL(%s, %s, %s);" % (S(h - 1, type_tag(desc)), fl.c_storage,
+                                                 S(h - 1, "a"), fl.off_expr)); return
             emit("%s = %s(%s, %s);" % (S(h - 1, type_tag(desc)), fl.access_macro,
                                        S(h - 1, "a"), fl.off_expr)); return
         if name == "putfield":
             owner, fname, desc = self.cp.ref(operands[0])
             fl = self.prog.resolve_instance_field(owner, fname, desc)
+            if fl.access & ACC_VOLATILE:
+                emit("J_VOL(%s, %s, %s) = %s; J_FENCE();" % (fl.c_storage, S(h - 2, "a"),
+                     fl.off_expr, S(h - 1, type_tag(desc)))); return
             emit("%s(%s, %s) = %s;" % (fl.access_macro, S(h - 2, "a"), fl.off_expr,
                                        S(h - 1, type_tag(desc)))); return
 
@@ -711,7 +754,8 @@ class _MethodGen:
         if name == "athrow":
             emit("j_throw(%s); goto %s;" % (S(h - 1, "a"), self.handler())); return
         if name in ("monitorenter", "monitorexit"):
-            emit("(void)%s; /* %s: single-threaded, no-op */" % (S(h - 1, "a"), name)); return
+            emit("j_%s(%s); %s" % (name.replace("monitor", "monitor_"), S(h - 1, "a"),
+                                    self.check())); return
 
         # stack manipulation
         if name in ("pop", "pop2", "dup", "dup_x1", "dup_x2", "dup2",

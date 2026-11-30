@@ -25,10 +25,25 @@ native-image / ParparVM (GPL, reference only) and a fork.
 - **GC**: conservative stop-the-world mark-sweep over a page heap, per-thread
   allocation buffers, safepoints at back-edges and calls (Boehm-style, in
   house). Precise later from the lifter's stack maps.
-- **Threads**: OS threads, real monitors, wait/notify, volatile/atomics via
-  C11 atomics, thread-safe `<clinit>` on first use.
-- **Reflection**: emitted metadata, `Method.invoke` via generated thunks,
-  `Class.forName` on the closed world.
+- **Threads** (`threads.c`): an OS thread per started `java.lang.Thread`.
+  Objects carry no lock word: a monitor (mutex, condition variable, owner,
+  recursion count, a FIFO of waiters) lives in a table keyed by the
+  object's address, made on first use; the collector drops the entries of
+  dead objects. `synchronized` methods are lifted as a wrapper holding the
+  monitor around the body. Volatile fields are read and written through a
+  volatile lvalue with a fence after each store. `<clinit>` follows JVMS
+  5.5: per-class state; a thread that finds another one initializing waits,
+  a recursive request returns. The collector stops the other threads by
+  suspending them (SuspendThread on Windows, a signal on POSIX), so lifted
+  code has no safepoint polls. A host that runs its program cooperatively
+  (doomrpg's J2ME games) keeps Thread.start running `run()` inline
+  (`j_thread_mode`, automatic when the host sets `j_on_idle`).
+- **Reflection** (`reflect2.c`): the lifter emits `_reflect.c`, every
+  lifted class sorted by name with its access flags, `<clinit>` and methods,
+  each with an invoker shared by the methods of its shape (unbox the
+  `Object[]`, call, box the result); `_fields.c` lists every field.
+  `Class.forName` searches the closed world; `Method.invoke` dispatches
+  virtually and wraps a throw in `InvocationTargetException`.
 - **JNI**: a real `JNIEnv` table (shape borrowed from androidrecomp),
   `RegisterNatives`, direct ByteBuffers, `GetPrimitiveArrayCritical`; a
   `jni64` bridge calling `Java_*` exports of natives lifted with pcrecomp

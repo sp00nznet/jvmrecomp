@@ -5,6 +5,8 @@ package java.io;
 public class File {
     public static final String separator = "/";
     public static final char separatorChar = '/';
+    public static final String pathSeparator = ":";
+    public static final char pathSeparatorChar = ':';
     private final String path;
     public File(String path) { this.path = path.replace('\\', '/'); }
     public File(String parent, String child) { this(parent == null ? child : parent + "/" + child); }

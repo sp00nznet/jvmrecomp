@@ -63,6 +63,31 @@ All notable changes to this project are documented here. The format follows
   (throw tracing) and `JVMRECOMP_STATS` (heap and GC).
 - tests/: `GcStress` (3 million objects); the corpus is 7/7.
 
+- Real threads (#1): `threads.c` runs each started `java.lang.Thread` on
+  an OS thread (Win32 or pthreads) with `synchronized` (methods and
+  monitorenter/exit), wait/notify/notifyAll, interrupts, join, sleep,
+  daemon threads, uncaught-exception handlers and thread names; volatile
+  fields read and written through `J_VOL`/`J_VOLS` with a fence after each
+  store; thread-safe `<clinit>` (JVMS 5.5). The collector takes a heap lock
+  and stops the other threads by suspension (no safepoint polls), scanning
+  their stacks, registers and pending exceptions; it calls no malloc or
+  free while they are stopped. The runtime's caches (interned strings,
+  Class objects, array classes, itables) take a runtime lock. The generated
+  `main()` waits for non-daemon threads. Hosts that set `j_on_idle` keep
+  the run-inline model (`j_thread_mode`), so doomrpg's games are unchanged.
+- The classlib's atomics, field updaters, ReentrantLock, ConcurrentHashMap,
+  ConcurrentLinkedQueue and CopyOnWriteArrayList are thread-safe (#1);
+  java.util.logging.Level, File.pathSeparator and Collections.EMPTY_* added.
+- Reflection (#1): the lifter emits `_reflect.c` (every lifted class by
+  name with its flags, `<clinit>`, methods and constructors, each with a
+  shared invoker) and field access flags in `_fields.c`; `reflect2.c` adds
+  `Class.forName` on the closed world, `getDeclared*`/`get*` for methods,
+  fields and constructors, `Method.invoke`, `Constructor.newInstance`,
+  `Class.newInstance`, `Field` get/set, `getEnumConstants`, `isEnum`,
+  `getModifiers`, and the reflective exceptions.
+- tests/: `Threads`, `Concurrent` (with the classlib) and `Reflect`; the
+  corpus is 10/10 on Linux and 30/30 (three runs each) built for Windows.
+
 ### Fixed
 - From doomrpgrecomp's history: a Doom II RPG load crash in the runtime,
   with more robust crash logging.

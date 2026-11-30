@@ -1,0 +1,22 @@
+before forName
+Shape <clinit>
+forName: Reflect$Shape super Reflect$Base
+declared methods: big/1 describe/2 fail/0 getSides/0 twice/1 who/0
+constructors: 2
+created 2
+invoke: <<tri/3 >square/4
+return type java.lang.String, params java.lang.String int
+boxed int: 3 true
+static: 42 static flag true
+boolean: true
+inherited: 7
+virtual: shape
+wrapped: from fail
+NoSuchMethodException
+fields: area:double created:int name:java.lang.String sides:int
+after set: penta/5 get 5
+private double: 1.5
+static field: 100
+ClassNotFoundException no.such.Klass
+enum: 3 BLUE isEnum true
+arrays: 3 2 2
