@@ -46,6 +46,9 @@ All notable changes to this project are documented here. The format follows
 - `tests/`: six Java programs (exceptions, concat, lambdas, records,
   pattern switch, default methods); all match a reference OpenJDK 25.
 
+- jvmrecomp is public; doomrpgrecomp, its first user, takes it as a git
+  submodule.
+
 ### Fixed
 - From doomrpgrecomp's history: a Doom II RPG load crash in the runtime,
   with more robust crash logging.

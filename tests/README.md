@@ -30,8 +30,7 @@ directory.
 ## The regression rule
 
 **doomrpgrecomp's six games must keep booting** on every jvmrecomp change
-that touches `tools/` or `runtime/`. doomrpgrecomp vendors a pinned copy of
-jvmrecomp (`third_party/jvmrecomp`, see its `tools/update_jvmrecomp.py`);
-to test a change, refresh the pin from this working tree, build each game
-and boot it headless to its title screen (doomrpgrecomp's
+that touches `tools/` or `runtime/`. doomrpgrecomp has jvmrecomp as a submodule
+(`third_party/jvmrecomp`); to test a change, check it out there, build each
+game and boot it headless to its title screen (doomrpgrecomp's
 `DOOMRPG_DUMPDIR` frame dumps).

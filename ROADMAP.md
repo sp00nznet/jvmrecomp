@@ -7,7 +7,7 @@
 - [x] exception model: pending-exception slot per thread + check after calls (replaces setjmp)
 - [x] invokedynamic lowering: string concat, lambdas/LambdaMetafactory (+altMetafactory), records, pattern switch (typeSwitch, enumSwitch): every bootstrap PZ 42.22 uses
 - [x] interfaces with default methods; itables
-- [x] **doomrpgrecomp switches to jvmrecomp as a dependency**: a vendored pin (`third_party/jvmrecomp`, `tools/update_jvmrecomp.py`), since doomrpgrecomp is public and jvmrecomp private; J2ME's `javax.microedition` stays in doomrpgrecomp as a profile
+- [x] **doomrpgrecomp switches to jvmrecomp as a dependency**: a git submodule at `third_party/jvmrecomp` (first a vendored pin, while jvmrecomp was private); J2ME's `javax.microedition` stays in doomrpgrecomp as a profile
 - [x] doomrpg's six games still boot (tests/README.md): headless on netlab, all six reach their story screens
 
 ## M1 — runtime for real programs

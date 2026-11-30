@@ -6,14 +6,16 @@ class library of our own (`classlib/`). The lifter and runtime were
 extracted, with their history, from
 [doomrpgrecomp](https://github.com/sp00nznet/doomrpgrecomp)
 (`tools/recompiler` and the core of `runtime/`, source commit `d98d416`),
-where they recompile the id/Fountainhead J2ME RPGs, and they still carry
-doomrpg's J2ME assumptions.
+where they recompiled the id/Fountainhead J2ME RPGs; the J2ME parts stayed
+there as a profile.
 
 A shared toolkit, sibling of [pcrecomp](https://github.com/sp00nznet/pcrecomp),
 [netrecomp](https://github.com/sp00nznet/netrecomp) and
 [swfrecomp](https://github.com/sp00nznet/swfrecomp), and following their
-shared house style. Its users: doomrpgrecomp (planned, as its first
-regression target) and [zomboid-recomp](https://github.com/sp00nznet/zomboid-recomp).
+shared house style. Its first user is
+[doomrpgrecomp](https://github.com/sp00nznet/doomrpgrecomp) (a git submodule
+there, and this toolkit's regression target: its six games must keep booting);
+the next is [zomboid-recomp](https://github.com/sp00nznet/zomboid-recomp).
 
 ## Getting Started
 
@@ -68,7 +70,7 @@ programs match a reference OpenJDK, and doomrpgrecomp builds on it.
 | Interfaces | default methods (most specific wins), itables for lifted interfaces |
 | Reflection, JNI | none |
 | Class library | the C java.lang slice in `runtime/`; `classlib/` empty |
-| doomrpgrecomp built on jvmrecomp | yes, a vendored pin; its six games boot headless on netlab |
+| doomrpgrecomp built on jvmrecomp | yes, as a submodule; its six games boot headless on netlab |
 
 [runtime/TODO.md](runtime/TODO.md) lists what the runtime is missing and
 [ROADMAP.md](ROADMAP.md) the order of work.
