@@ -170,3 +170,48 @@ jlong m_java_io_RandomAccessFile__length0__J__J(jlong h) {
     return n;
 }
 void m_java_io_RandomAccessFile__close0__J__V(jlong h) { if (h) fclose((FILE *)(intptr_t)h); }
+
+/* ---- java.security.SecureRandom: a java.util.Random seeded from, and
+ * answering generateSeed/nextBytes with, the OS's entropy ------------------------ */
+#ifdef _WIN32
+#include <bcrypt.h>
+#pragma comment(lib, "bcrypt.lib")
+static int os_random(void *buf, size_t n) {
+    return BCryptGenRandom(NULL, (PUCHAR)buf, (ULONG)n, BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0;
+}
+#else
+#include <sys/random.h>
+static int os_random(void *buf, size_t n) {
+    for (size_t at = 0; at < n; ) {
+        ssize_t r = getrandom((char *)buf + at, n - at, 0);
+        if (r <= 0) return 0;
+        at += (size_t)r;
+    }
+    return 1;
+}
+#endif
+extern const jclass CLASS_java_util_Random, CLASS_java_security_SecureRandom;
+void m_java_security_SecureRandom___init_____V(jref t) {
+    uint64_t s = 0;
+    if (!os_random(&s, sizeof s)) j_fatal("SecureRandom: no OS entropy");
+    ((RandomObj *)t)->seed = (s ^ 0x5DEECE66Dull) & ((1ull << 48) - 1);
+}
+static jref sr_bytes(jint n) {
+    if (n < 0) { j_throw_class(&CLASS_java_lang_IllegalArgumentException, "numBytes is negative"); return 0; }
+    jref a = j_newarray(J_AT_B, n);
+    if (a && n && !os_random(J_ARRDATA(a), (size_t)n)) j_fatal("SecureRandom: no OS entropy");
+    return a;
+}
+jref m_java_security_SecureRandom__generateSeed__I__aB(jref t, jint n) { (void)t; return sr_bytes(n); }
+void m_java_security_SecureRandom__nextBytes__aB__V(jref t, jref b) {
+    (void)t;
+    if (!b) { j_throw_npe(); return; }
+    if (!os_random(J_ARRDATA(b), (size_t)j_arraylength(b))) j_fatal("SecureRandom: no OS entropy");
+}
+#define M(n, d, f) { n, d, (void *)&f }
+static const jmethod T_SecureRandom[] = {
+    M("generateSeed", "(I)[B", m_java_security_SecureRandom__generateSeed__I__aB),
+    M("nextBytes", "([B)V", m_java_security_SecureRandom__nextBytes__aB__V),
+};
+const jclass CLASS_java_security_SecureRandom = { "java/security/SecureRandom", &CLASS_java_util_Random,
+    (uint32_t)sizeof(RandomObj), T_SecureRandom, 2, 0, 0, 0, 0, 0, 0 };

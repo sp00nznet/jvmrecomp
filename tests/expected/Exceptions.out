@@ -20,4 +20,8 @@ k=2 no throw
 caught in loop: 334
 sioobe caught
 nfe: For input string: "12x"
+npe: field read
+npe: field write
+npe: array store
+npe: array length
 done

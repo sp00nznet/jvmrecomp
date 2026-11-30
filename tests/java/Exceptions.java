@@ -161,6 +161,14 @@ public class Exceptions {
         } catch (NumberFormatException e) {
             System.out.println("nfe: " + e.getMessage());
         }
+        // implicit NullPointerException on field and array access
+        Holder h = null;
+        try { System.out.println(h.value); } catch (NullPointerException e) { System.out.println("npe: field read"); }
+        try { h.value = 3; } catch (NullPointerException e) { System.out.println("npe: field write"); }
+        int[] arr = null;
+        try { arr[0] = 1; } catch (NullPointerException e) { System.out.println("npe: array store"); }
+        try { System.out.println(arr.length); } catch (NullPointerException e) { System.out.println("npe: array length"); }
         System.out.println("done");
     }
+    static final class Holder { int value; }
 }

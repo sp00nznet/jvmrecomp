@@ -526,8 +526,8 @@ def _emit_weak_c(out, hdr, prog, cg):
             L.append("J_WEAK(%s) %s {" % (ml.cfn, sig))
             L.append("    static void *f;")
             L.append("    if (!f) f = j_jni_bind(&%s, %s, %s);" % (mangle.class_descriptor(cname), _cq(ml.name), _cq(ml.desc)))
-            L.append('    if (!f) { j_throw_class(&CLASS_java_lang_UnsatisfiedLinkError, "%s");%s }'
-                     % (msg, "" if rc == "void" else " return 0;"))
+            L.append('    if (!f) { j_throw_class(&CLASS_java_lang_UnsatisfiedLinkError, "%s"); return%s; }'
+                     % (msg, "" if rc == "void" else " 0"))
             L.append("    %s%s;" % ("" if rc == "void" else "return (%s)" % rc, call))
             L.append("}")
     _write(out, "_weak.c", "\n".join(L) + "\n")

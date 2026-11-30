@@ -27,6 +27,7 @@ public class File {
     public long length() { return size0(path); }
     public String toString() { return path; }
     public java.nio.file.Path toPath() { return java.nio.file.Path.of(path); }
+    public java.net.URI toURI() { return java.net.URI.create("file:" + (getAbsolutePath().startsWith("/") ? "" : "/") + getAbsolutePath()); }
     public boolean equals(Object o) { return o instanceof File f && f.path.equals(path); }
     public int hashCode() { return path.hashCode() ^ 1234321; }
 
