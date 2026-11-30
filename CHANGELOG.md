@@ -7,6 +7,14 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- java.util.regex (#5): our own Pattern and Matcher, a backtracking
+  matcher over a parsed tree: classes (ranges, negation, intersection,
+  \d \w \s, a few \p{...}), groups (capturing, non-capturing, named),
+  lookahead, fixed-width lookbehind, backreferences, greedy/lazy
+  quantifiers, anchors and , \Q..\E, flags i m s x and inline ones;
+  find/matches/lookingAt, regions, groups by number and name,
+  replaceAll/replaceFirst with $n and ${name}, appendReplacement/Tail,
+  split, quote. tests/: `Regex` (34 lines, identical to Temurin 25).
 - Classlib (#4): `ConcurrentHashMap.newKeySet()` and its `KeySetView`;
   `URI.relativize`, `resolve`, `normalize`.
 - Lifted code throws NullPointerException on a field read or write through

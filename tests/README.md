@@ -20,6 +20,7 @@
 | `Jni` | native methods in C (`tests/java/Jni.c`, built against the reference JDK's jni.h for the reference run and against ours, linked in, for the lift): static and instance natives, strings, arrays, fields, calls back into Java, a native that throws, RegisterNatives from JNI_OnLoad |
 | `Digest` | the classlib's MessageDigest (MD5, SHA-1, SHA-256, clone mid-stream) and HexFormat |
 | `BigNum` | the classlib's BigInteger (radix parsing, shifts, bits, two's-complement bytes, negatives) and BigDecimal |
+| `Regex` | the classlib's java.util.regex: groups (numbered, named), lazy and greedy loops, alternation, backreferences, lookaround, class intersection, flags, regions, replacement and appendReplacement, split, quote, errors |
 | `Reflect` | `Class.forName` with `<clinit>`, declared methods, fields and constructors, `Method.invoke` (instance, static, inherited, virtual, boxing, a throw wrapped in InvocationTargetException), `Field` get/set (private, static), `Constructor.newInstance`, `Class.newInstance`, `ClassNotFoundException`, `getEnumConstants`, `Array.newInstance` |
 
 `tests/run.sh` compiles each with a stock `javac`, runs it on a reference
