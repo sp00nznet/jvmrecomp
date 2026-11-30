@@ -16,6 +16,8 @@
 | `Threads` | synchronized methods (instance, static) and blocks from four threads, a Thread subclass, a wait/notify producer/consumer, a volatile flag, interrupting sleep and wait, timed wait and join, monitor misuse, one `<clinit>` from four racing threads, the collector with four allocating threads, an uncaught exception in a thread, daemon and non-daemon threads at exit |
 | `Concurrent` | the classlib's atomics (CAS loops too), ReentrantLock, ConcurrentHashMap and ConcurrentLinkedQueue under four threads (its first line says `uses classlib`, so it is lifted with `classlib/`) |
 | `VarHandles` | field, static-field and array-element VarHandles (lowered by the lifter): get/set, compareAndSet, compareAndExchange, getAndAdd, getAndSet, the bitwise forms, an index check, a CAS counter from four threads |
+| `Nio` | the classlib's java.nio buffers (heap, direct, byte order, typed views, slices, compact), java.nio.file (Path arithmetic, Files on a scratch folder) and streams (uses the classlib) |
+| `Jni` | native methods in C (`tests/java/Jni.c`, built against the reference JDK's jni.h for the reference run and against ours, linked in, for the lift): static and instance natives, strings, arrays, fields, calls back into Java, a native that throws, RegisterNatives from JNI_OnLoad |
 | `Reflect` | `Class.forName` with `<clinit>`, declared methods, fields and constructors, `Method.invoke` (instance, static, inherited, virtual, boxing, a throw wrapped in InvocationTargetException), `Field` get/set (private, static), `Constructor.newInstance`, `Class.newInstance`, `ClassNotFoundException`, `getEnumConstants`, `Array.newInstance` |
 
 `tests/run.sh` compiles each with a stock `javac`, runs it on a reference

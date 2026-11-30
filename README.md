@@ -56,7 +56,7 @@ platform the runtime doesn't cover: doomrpgrecomp's J2ME profile
 
 **No release yet; M0 done.** Lifts modern class files (v49-v69) with
 invokedynamic, default methods and pending-slot exceptions, with real
-threads, reflection and VarHandles; eleven Java test programs match a reference OpenJDK
+threads, reflection, VarHandles and JNI; thirteen Java test programs match a reference OpenJDK
 (built for Linux and for Windows), and doomrpgrecomp builds on it.
 
 | Part | State |
@@ -70,7 +70,7 @@ threads, reflection and VarHandles; eleven Java test programs match a reference 
 | Threads | OS threads (`threads.c`, Win32 or pthreads): `Thread`, `synchronized` and monitorenter/exit, wait/notify, interrupts, volatile fields, thread-safe `<clinit>`, daemon threads; a cooperative host can keep the old run-inline model (`j_thread_mode`) |
 | Interfaces | default methods (most specific wins), itables for lifted interfaces |
 | Reflection | generated metadata (`_reflect.c`, `_fields.c`): `Class.forName` on the closed world, declared/public methods, fields and constructors, `Method.invoke`, `Constructor.newInstance`, `Field` get/set, `getEnumConstants`; no annotations or generic signatures |
-| JNI | none yet |
+| JNI | a JNIEnv/JavaVM (all 235 slots laid out, the ones programs use implemented; `runtime/src/jni.c`, our own `runtime/include/jni/jni.h`), native methods bound on first call (RegisterNatives or the program's Java_* exports), JNI_OnLoad_<lib> for statically linked libraries; natives lifted from DLLs aren't hooked up yet |
 | Class library | java.lang, String.format, a regex engine, Random and more in C (`runtime/`); java.util collections, java.io, atomics, locks, dates in Java (`classlib/`), compiled with `javac --patch-module` and lifted with the program |
 | doomrpgrecomp built on jvmrecomp | yes, as a submodule; its six games boot headless on netlab |
 

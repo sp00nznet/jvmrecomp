@@ -24,6 +24,10 @@ public interface Collection<E> extends Iterable<E> {
     boolean retainAll(Collection<?> c);
     void clear();
 
+    /* eager and list-backed: java.util.stream.StreamImpl */
+    default java.util.stream.Stream<E> stream() { return java.util.stream.StreamImpl.of(this); }
+    default java.util.stream.Stream<E> parallelStream() { return stream(); }
+
     default boolean removeIf(Predicate<? super E> filter) {
         boolean removed = false;
         for (Iterator<E> it = iterator(); it.hasNext(); ) {

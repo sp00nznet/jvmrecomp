@@ -155,3 +155,15 @@ jint j_box_compare(jref a, jref b) {
     if (c == &CLASS_java_lang_Boolean) return m_java_lang_Boolean__compare__ZZ__I(x->v.i, y->v.i);
     return x->v.i < y->v.i ? -1 : x->v.i > y->v.i;
 }
+
+/* ---- String constructors the server reaches -------------------------------------------- */
+void m_java_lang_String___init___aB__V(jref t, jref a);
+void m_java_lang_String___init___aBLjava_lang_String__V(jref t, jref a, jref charset) {
+    (void)charset; m_java_lang_String___init___aB__V(t, a);   /* ponytail: always UTF-8 */
+}
+void m_java_lang_String___init___Ljava_lang_String__V(jref t, jref s) {
+    if (!s) { j_throw_npe(); return; }
+    ((StringObj *)t)->length = ((StringObj *)s)->length;
+    ((StringObj *)t)->chars = ((StringObj *)s)->chars;   /* strings are immutable: share */
+    ((StringObj *)t)->hash = ((StringObj *)s)->hash;
+}

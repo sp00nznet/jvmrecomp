@@ -56,6 +56,9 @@ const jrefl_class *j_refl_of(const jclass *cls) {
 }
 
 /* runtime classes forName can find (they have no reflective members) */
+extern const jclass CLASS_java_lang_Error, CLASS_java_lang_IllegalStateException,
+    CLASS_java_lang_UnsupportedOperationException, CLASS_java_lang_OutOfMemoryError,
+    CLASS_java_lang_UnsatisfiedLinkError, CLASS_java_lang_NoClassDefFoundError;
 extern const jclass CLASS_java_lang_Integer, CLASS_java_lang_Long, CLASS_java_lang_Float,
     CLASS_java_lang_Double, CLASS_java_lang_Boolean, CLASS_java_lang_Character,
     CLASS_java_lang_Short, CLASS_java_lang_Byte, CLASS_java_lang_Thread,
@@ -66,6 +69,12 @@ static const jclass *const g_runtime_named[] = {
     &CLASS_java_lang_Double, &CLASS_java_lang_Boolean, &CLASS_java_lang_Character,
     &CLASS_java_lang_Short, &CLASS_java_lang_Byte, &CLASS_java_lang_Thread,
     &CLASS_java_lang_StringBuilder, &CLASS_java_lang_Enum, &CLASS_java_lang_Throwable,
+    &CLASS_java_lang_Exception, &CLASS_java_lang_RuntimeException, &CLASS_java_lang_Error,
+    &CLASS_java_lang_IllegalStateException, &CLASS_java_lang_IllegalArgumentException,
+    &CLASS_java_lang_NullPointerException, &CLASS_java_lang_UnsupportedOperationException,
+    &CLASS_java_lang_OutOfMemoryError, &CLASS_java_lang_UnsatisfiedLinkError, &CLASS_java_io_IOException,
+    &CLASS_java_lang_ArrayIndexOutOfBoundsException, &CLASS_java_lang_ClassCastException,
+    &CLASS_java_lang_ArithmeticException, &CLASS_java_lang_NoClassDefFoundError,
 };
 
 /* a class named in a descriptor that is neither lifted nor the runtime's:
@@ -100,6 +109,9 @@ static const jclass *class_by_name(const char *name, size_t n, int must_exist) {
         if (strcmp(g_runtime_named[i]->name, buf) == 0) return g_runtime_named[i];
     return must_exist ? NULL : named_class(buf, n);
 }
+
+/* a lifted or runtime class by internal name, or NULL (JNI FindClass) */
+const jclass *j_class_for_name(const char *name) { return class_by_name(name, strlen(name), 1); }
 
 /* the class a field/param descriptor at *d names; advances *d */
 static const jclass *class_of_desc(const char **d) {
@@ -589,3 +601,47 @@ static const jmethod T_Package[] = {
     M("toString", "()Ljava/lang/String;", pkg_tostr),
 };
 RCLASS(CLASS_java_lang_Package, "java/lang/Package", T_Package);
+
+/* ---- java.lang.ClassLoader: one loader for the closed world ----------------------------- */
+extern const jclass CLASS_java_lang_ClassLoader;
+static jobject g_loader;            /* in data */
+static jref loader(void) { g_loader.cls = &CLASS_java_lang_ClassLoader; return &g_loader; }
+jref m_java_lang_Class__getClassLoader____Ljava_lang_ClassLoader(jref t) { (void)t; return loader(); }
+jref m_java_lang_ClassLoader__getSystemClassLoader____Ljava_lang_ClassLoader(void) { return loader(); }
+jref m_java_lang_ClassLoader__getPlatformClassLoader____Ljava_lang_ClassLoader(void) { return loader(); }
+jref m_java_lang_Thread__getContextClassLoader____Ljava_lang_ClassLoader(jref t) { (void)t; return loader(); }
+void m_java_lang_Thread__setContextClassLoader__Ljava_lang_ClassLoader__V(jref t, jref l) { (void)t; (void)l; }
+static jref cl_resource_stream(jref self, jref name) {
+    (void)self;
+    if (!name) { j_throw_npe(); return 0; }
+    if (!j_on_resource) return 0;
+    char *n = j_string_to_cstr(name);
+    jref r = j_on_resource(n);       /* a loader's names are already absolute */
+    free(n);
+    return r;
+}
+jref m_java_lang_ClassLoader__getSystemResourceAsStream__Ljava_lang_String__Ljava_io_InputStream(jref name) {
+    return cl_resource_stream(0, name);
+}
+static jref cl_null(jref s, jref n) { (void)s; (void)n; return 0; }
+/* getResources: no URLs (ponytail: resources come one at a time, through
+ * j_on_resource); an empty Enumeration from the classlib's Collections */
+static jref cl_resources(jref s, jref n) {
+    (void)s; (void)n;
+    const jrefl_class *r = j_refl_find("java/util/Collections");
+    for (uint32_t i = 0; r && i < r->nmethods; i++)
+        if (!strcmp(r->methods[i].name, "emptyEnumeration")) return do_invoke(r->cls, &r->methods[i], 0, 0);
+    j_throw_class(&CLASS_java_lang_UnsupportedOperationException, "ClassLoader.getResources needs the classlib");
+    return 0;
+}
+static jref cl_parent(jref s) { (void)s; return 0; }
+static jref cl_name(jref s) { (void)s; return j_strlit("app"); }
+static const jmethod T_ClassLoader[] = {
+    M("loadClass", "(Ljava/lang/String;)Ljava/lang/Class;", m_java_lang_ClassLoader__loadClass__Ljava_lang_String__Ljava_lang_Class),
+    M("getResourceAsStream", "(Ljava/lang/String;)Ljava/io/InputStream;", cl_resource_stream),
+    M("getResource", "(Ljava/lang/String;)Ljava/net/URL;", cl_null),
+    M("getResources", "(Ljava/lang/String;)Ljava/util/Enumeration;", cl_resources),
+    M("getParent", "()Ljava/lang/ClassLoader;", cl_parent),
+    M("getName", "()Ljava/lang/String;", cl_name),
+};
+RCLASS(CLASS_java_lang_ClassLoader, "java/lang/ClassLoader", T_ClassLoader);

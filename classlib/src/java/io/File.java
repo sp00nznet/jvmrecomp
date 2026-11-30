@@ -2,7 +2,7 @@
 package java.io;
 
 /* paths, and the file system through the C runtime (runtime/src/fileio.c);
- * ponytail: no toPath/toURI yet */
+ * ponytail: no toURI yet */
 public class File {
     public static final String separator = "/";
     public static final char separatorChar = '/';
@@ -26,6 +26,7 @@ public class File {
     public boolean isDirectory() { return stat0(path) == 1; }
     public long length() { return size0(path); }
     public String toString() { return path; }
+    public java.nio.file.Path toPath() { return java.nio.file.Path.of(path); }
     public boolean equals(Object o) { return o instanceof File f && f.path.equals(path); }
     public int hashCode() { return path.hashCode() ^ 1234321; }
 

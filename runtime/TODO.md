@@ -15,4 +15,4 @@ Stubs to write:
 - **itables** — built on first use under the runtime lock (every lookup takes it); per-class tables from the lifter when profiling asks.
 - **savestates** (doomrpgrecomp) — the runtime's lazily made objects (box caches, Class objects) aren't in a profile's snapshot yet.
 - **reflection** — no annotations, generic signatures, `Proxy`, `MethodHandles` or `ServiceLoader`; `setAccessible` is a no-op; only lifted classes have members.
-- **JNI** — none; needs a `JNIEnv` function table and a loader for lifted natives.
+- **JNI** — natives linked from source work (jni.c); no loader for natives lifted from DLLs yet (pcrecomp native64), no local-reference frames, weak globals are strong, DefineClass/ToReflected*/GetModule abort; calls into runtime (not lifted) methods take integer/reference arguments only.
