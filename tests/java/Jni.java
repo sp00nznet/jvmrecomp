@@ -18,6 +18,7 @@ public class Jni {
     static native int registered(int x);
     static native String className(Object o);
     static native int[] makeArray(int n);
+    static native void missing();          /* no implementation anywhere */
 
     int twice(int x) { return 2 * x; }
     static String tag(String s, int n) { return s + "#" + n; }
@@ -43,5 +44,7 @@ public class Jni {
         System.out.println("class " + className("x") + " " + className(j));
         int[] a = makeArray(4);
         System.out.println("array " + a.length + " " + a[3]);
+        try { missing(); System.out.println("missing ran?"); }
+        catch (UnsatisfiedLinkError e) { System.out.println("missing: UnsatisfiedLinkError"); }
     }
 }

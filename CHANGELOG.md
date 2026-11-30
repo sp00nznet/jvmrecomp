@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Lifted code throws NullPointerException on a field read or write through
+  a null reference (#3); `Exceptions` covers fields, array stores and array
+  length.
 - JNI (#2): `runtime/src/jni.c`, a JNIEnv and JavaVM with the JNI
   specification's 235-slot layout (our own `runtime/include/jni/jni.h`, from
   `tools/gen_jni.py`): classes, methods and calls (boxed through the
@@ -141,6 +144,9 @@ All notable changes to this project are documented here. The format follows
   `VarHandles`; `Defaults` gains the inherited-default super call.
 
 ### Fixed
+- A lifted `void` native method with no implementation returned into a
+  call through a null function pointer after raising UnsatisfiedLinkError;
+  it now returns (#3). This was the Project Zomboid server's crash at exit.
 - From doomrpgrecomp's history: a Doom II RPG load crash in the runtime,
   with more robust crash logging.
 

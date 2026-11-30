@@ -726,8 +726,7 @@ class _MethodGen:
                 emit("J_VOLS(%s, %s) = %s; J_FENCE();" % (_storage_ctype(desc), g,
                                                          S(h - 1, type_tag(desc)))); return
             emit("%s = %s;" % (g, S(h - 1, type_tag(desc)))); return
-        # ponytail: no implicit NullPointerException on field access (a null
-        # receiver faults); add a check here when a program catches one.
+        # a null receiver throws NullPointerException (JVMS getfield/putfield)
         if name in ("getfield", "putfield"):
             owner, fname, desc = self.cp.ref(operands[0])
             try:
@@ -742,6 +741,7 @@ class _MethodGen:
         if name == "getfield":
             owner, fname, desc = self.cp.ref(operands[0])
             fl = self.prog.resolve_instance_field(owner, fname, desc)
+            emit("if (J_UNLIKELY(!%s)) { j_throw_npe(); goto %s; }" % (S(h - 1, "a"), self.handler()))
             if fl.access & ACC_VOLATILE:
                 emit("%s = J_VOL(%s, %s, %s);" % (S(h - 1, type_tag(desc)), fl.c_storage,
                                                  S(h - 1, "a"), fl.off_expr)); return
@@ -750,6 +750,7 @@ class _MethodGen:
         if name == "putfield":
             owner, fname, desc = self.cp.ref(operands[0])
             fl = self.prog.resolve_instance_field(owner, fname, desc)
+            emit("if (J_UNLIKELY(!%s)) { j_throw_npe(); goto %s; }" % (S(h - 2, "a"), self.handler()))
             if fl.access & ACC_VOLATILE:
                 emit("J_VOL(%s, %s, %s) = %s; J_FENCE();" % (fl.c_storage, S(h - 2, "a"),
                      fl.off_expr, S(h - 1, type_tag(desc)))); return
