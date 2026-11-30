@@ -30,4 +30,29 @@ public class ConcurrentHashMap<K, V> extends HashMap<K, V> {
     public synchronized boolean isEmpty() { return super.isEmpty(); }
     public synchronized void clear() { super.clear(); }
     public synchronized boolean containsValue(Object v) { return super.containsValue(v); }
+
+    public static <K> KeySetView<K, Boolean> newKeySet() { return new KeySetView<>(new ConcurrentHashMap<K, Boolean>()); }
+    public static <K> KeySetView<K, Boolean> newKeySet(int initialCapacity) { return newKeySet(); }
+
+    /* a set over the map's keys (newKeySet); iteration is a snapshot */
+    public static class KeySetView<K, V> extends java.util.AbstractSet<K> {
+        private final ConcurrentHashMap<K, Boolean> map;
+        KeySetView(ConcurrentHashMap<K, Boolean> map) { this.map = map; }
+        public boolean add(K k) { return map.putIfAbsent(k, Boolean.TRUE) == null; }
+        public boolean remove(Object o) { return map.remove(o) != null; }
+        public boolean contains(Object o) { return map.containsKey(o); }
+        public int size() { return map.size(); }
+        public void clear() { map.clear(); }
+        public java.util.Iterator<K> iterator() {
+            java.util.ArrayList<K> l;
+            synchronized (map) { l = new java.util.ArrayList<>(map.keySet()); }
+            java.util.Iterator<K> it = l.iterator();
+            return new java.util.Iterator<K>() {
+                K last;
+                public boolean hasNext() { return it.hasNext(); }
+                public K next() { return last = it.next(); }
+                public void remove() { map.remove(last); }
+            };
+        }
+    }
 }

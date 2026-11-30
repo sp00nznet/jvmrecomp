@@ -22,6 +22,22 @@ public final class URI implements Comparable<URI> {
     public String getScheme() { return scheme; }
     public String getPath() { return path; }
     public URL toURL() throws MalformedURLException { return new URL(string); }
+    /* path relativization of hierarchical URIs with the same scheme (the
+     * JDK's rule: o's path must start with this one's) */
+    public URI relativize(URI o) {
+        if (scheme == null ? o.scheme != null : !scheme.equalsIgnoreCase(String.valueOf(o.scheme))) return o;
+        String p = path.endsWith("/") ? path : path + "/";
+        if (!o.path.startsWith(p) && !o.path.equals(path)) return o;
+        return create(o.path.equals(path) ? "" : o.path.substring(p.length()));
+    }
+    public URI resolve(String s) { return resolve(create(s)); }
+    public URI resolve(URI o) {
+        if (o.scheme != null || o.path.startsWith("/")) return o;
+        int i = path.lastIndexOf('/');
+        String base = string.substring(0, string.length() - (path.length() - i - 1));
+        return create(base + o.string);
+    }
+    public URI normalize() { return this; }
     public int compareTo(URI o) { return string.compareTo(o.string); }
     public boolean equals(Object o) { return o instanceof URI u && u.string.equals(string); }
     public int hashCode() { return string.hashCode(); }
