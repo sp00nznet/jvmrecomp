@@ -655,3 +655,72 @@ static const jmethod T_ClassLoader[] = {
     M("getName", "()Ljava/lang/String;", cl_name),
 };
 RCLASS(CLASS_java_lang_ClassLoader, "java/lang/ClassLoader", T_ClassLoader);
+
+/* ---- more of java.lang.Class ---------------------------------------------------- */
+static const jclass *target_of(jref c) { return ((ClassObj *)c)->target; }
+static jref cast_fail(jref o, const jclass *to) {
+    jref m_java_lang_Class__getName____Ljava_lang_String(jref);
+    char *a = j_string_to_cstr(j_class_name_string(o->cls)), *b = j_string_to_cstr(j_class_name_string(to));
+    char msg[600];
+    snprintf(msg, sizeof msg, "Cannot cast %s to %s", a, b);
+    free(a); free(b);
+    j_throw_class(&CLASS_java_lang_ClassCastException, msg);
+    return 0;
+}
+jref m_java_lang_Class__cast__Ljava_lang_Object__Ljava_lang_Object(jref t, jref o) {
+    if (o && !j_instanceof(o, target_of(t))) return cast_fail(o, target_of(t));
+    return o;
+}
+jref m_java_lang_Class__asSubclass__Ljava_lang_Class__Ljava_lang_Class(jref t, jref c) {
+    if (!c) { j_throw_npe(); return 0; }
+    if (!j_is_subclass(target_of(t), target_of(c))) { j_throw_class(&CLASS_java_lang_ClassCastException, target_of(t)->name); return 0; }
+    return t;
+}
+/* the class whose name is ours up to the last '$' */
+jref m_java_lang_Class__getEnclosingClass____Ljava_lang_Class(jref t) {
+    const char *n = target_of(t)->name;
+    const char *d = n ? strrchr(n, '$') : 0;
+    if (!d || n[0] == '[') return 0;
+    const jclass *c = class_by_name(n, (size_t)(d - n), 1);
+    return c ? j_class_object(c) : 0;
+}
+jint m_java_lang_Class__isAnonymousClass____Z(jref t) {
+    const char *n = target_of(t)->name;
+    const char *d = n ? strrchr(n, '$') : 0;
+    if (!d || !d[1]) return 0;
+    for (const char *p = d + 1; *p; p++) if (*p < '0' || *p > '9') return 0;
+    return 1;
+}
+jint m_java_lang_Class__isSynthetic____Z(jref t) { (void)t; return 0; }
+jint m_java_lang_Class__isHidden____Z(jref t) { (void)t; return 0; }
+/* ponytail: no generic signatures are kept; the raw superclass stands in */
+jref m_java_lang_Class__getGenericSuperclass____Ljava_lang_reflect_Type(jref t) {
+    const jclass *c = target_of(t);
+    return c && c->super ? j_class_object(c->super) : 0;
+}
+/* ponytail: annotations aren't kept yet */
+jref m_java_lang_Class__getDeclaredAnnotation__Ljava_lang_Class__Ljava_lang_annotation_Annotation(jref t, jref a) { (void)t; (void)a; return 0; }
+static jref type_name(const jclass *c, int canonical) {
+    if (c->name[0] == '[') {
+        int dims = 0;
+        while (c->element && c->name[0] == '[') { dims++; c = c->element; }
+        jref base = type_name(c, canonical);
+        if (!base) return 0;
+        jref sb = j_cat_begin();
+        j_cat_str(sb, base);
+        for (int i = 0; i < dims; i++) j_cat_str(sb, j_strlit("[]"));
+        return j_cat_end(sb);
+    }
+    if (canonical) {
+        jref t = j_class_object(c);
+        if (m_java_lang_Class__isAnonymousClass____Z(t)) return 0;
+        char *s = j_string_to_cstr(j_class_name_string(c));
+        for (char *p = s; *p; p++) if (*p == '$') *p = '.';
+        jref r = j_string_from_utf8(s, -1);
+        free(s);
+        return r;
+    }
+    return j_class_name_string(c);
+}
+jref m_java_lang_Class__getTypeName____Ljava_lang_String(jref t) { return type_name(target_of(t), 0); }
+jref m_java_lang_Class__getCanonicalName____Ljava_lang_String(jref t) { return type_name(target_of(t), 1); }

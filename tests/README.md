@@ -22,6 +22,10 @@
 | `BigNum` | the classlib's BigInteger (radix parsing, shifts, bits, two's-complement bytes, negatives) and BigDecimal |
 | `Regex` | the classlib's java.util.regex: groups (numbered, named), lazy and greedy loops, alternation, backreferences, lookaround, class intersection, flags, regions, replacement and appendReplacement, split, quote, errors |
 | `Reflect` | `Class.forName` with `<clinit>`, declared methods, fields and constructors, `Method.invoke` (instance, static, inherited, virtual, boxing, a throw wrapped in InvocationTargetException), `Field` get/set (private, static), `Constructor.newInstance`, `Class.newInstance`, `ClassNotFoundException`, `getEnumConstants`, `Array.newInstance` |
+| `Pools` | the classlib's executors: fixed, cached and single pools, a ThreadPoolExecutor at its limits (rejection, caller-runs, shutdownNow), scheduled one-shot, fixed-rate and fixed-delay tasks, FutureTask, CompletableFuture (combine, compose, errors, allOf, timeouts), Condition on ReentrantLock, CountDownLatch, PriorityQueue (uses the classlib) |
+| `BufferedIo` | StringReader, the buffered streams and writers, OutputStreamWriter's encodings, CharArrayWriter, PrintWriter on a stream, String.format widths and precisions (uses the classlib) |
+| `Sequences` | LinkedList and ListIterator, List's sequenced methods, TreeMap/TreeSet navigation, Collections helpers, Comparator combinators, Enum.valueOf, Charset and its encoders/decoders, the newer String/StringBuilder/Character/Class methods (uses the classlib) |
+| `Zip` | the classlib's java.util.zip: CRC32, Adler32, Inflater on zlib (dynamic Huffman, made by zlib -9) and raw deflate, whole and in 7-byte pieces, Deflater/Inflater and stream round trips, GZIP, CheckedInputStream, ZipEntry (uses the classlib) |
 
 `tests/run.sh` compiles each with a stock `javac`, runs it on a reference
 JVM for the expected output, lifts it with `jrecomp translate --main`,

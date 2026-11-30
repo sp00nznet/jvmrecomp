@@ -1,0 +1,19 @@
+lines: [one][two][three][four]
+StringReader: 4 abcd skip 1 next f
+reset: e end 1 -1
+closed: Stream closed
+BufferedWriter: hello buffered|ail
+before flush: 0
+BufferedOutputStream: 31 abcde234567
+UTF-8: 16 68c3a96c6c6f20e282ac20f09d849e21
+widths: [   42][ab  ][-003.14][1,234,567][abc][ ff][true  ]
+Latin-1: 6 233 ?
+BufferedInputStream: 0 1 markSupported true
+mark/reset: read 30 last 31 again 2 skip 10 then 13
+rest: 86 eof -1 available 0
+closed: Stream closed
+CharArrayWriter: chars!? 7 7
+reset: []
+PrintWriter(OutputStream): x=42
+nullInputStream: -1 -1
+UncheckedIOException: wrapped / inner

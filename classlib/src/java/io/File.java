@@ -11,6 +11,12 @@ public class File {
     private final String path;
     public File(String path) { this.path = path.replace('\\', '/'); }
     public File(String parent, String child) { this(parent == null ? child : parent + "/" + child); }
+    public File(java.net.URI uri) {
+        if (!"file".equalsIgnoreCase(uri.getScheme())) throw new IllegalArgumentException("URI scheme is not \"file\"");
+        String p = uri.getPath();
+        if (p.length() > 2 && p.charAt(0) == '/' && p.charAt(2) == ':') p = p.substring(1);   /* /C:/x */
+        this.path = p;
+    }
     public File(File parent, String child) { this(parent == null ? child : parent.path + "/" + child); }
     public String getPath() { return path; }
     public String getName() { int i = path.lastIndexOf('/'); return i < 0 ? path : path.substring(i + 1); }

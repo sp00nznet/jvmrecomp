@@ -61,6 +61,13 @@ static jref standard(const char *k) {
     else if (!strcmp(k, "java.vendor")) v = "jvmrecomp";
     else if (!strcmp(k, "java.vm.name")) v = "jvmrecomp";
     else if (!strcmp(k, "file.encoding") || !strcmp(k, "sun.jnu.encoding")) v = "UTF-8";
+    /* the locale a stock JVM reports on an English system; Locale.getDefault agrees (locale.c) */
+    else if (!strcmp(k, "user.language")) v = "en";
+    else if (!strcmp(k, "user.country")) v = "US";
+    else if (!strcmp(k, "java.class.version")) v = "69.0";
+    else if (!strcmp(k, "java.vm.version") || !strcmp(k, "java.runtime.version")) v = "25";
+    else if (!strcmp(k, "java.runtime.name")) v = "jvmrecomp";
+    else if (!strcmp(k, "java.class.path")) v = "";
     else if (!strcmp(k, "user.dir")) {
         if (getcwd(b, sizeof b)) v = b;
     }
@@ -113,9 +120,25 @@ void m_java_lang_System__loadLibrary__Ljava_lang_String__V(jref name) {
     free(n);
     if (!linked) log_load("loadLibrary", name);
 }
+/* System.load(path): the library is linked in, so the file only names it:
+ * its base name without the extension (and "lib" on Unix). A loader that
+ * extracts a library under a decorated name (sqlite-jdbc's
+ * "sqlite-<version>-<id>-sqlitejdbc.dll") is matched by the part after the
+ * last '-'. */
 void m_java_lang_System__load__Ljava_lang_String__V(jref name) {
     if (!name) { j_throw_npe(); return; }
-    log_load("load", name);
+    char *n = j_string_to_cstr(name);
+    char *b = n;
+    for (char *q = n; *q; q++) if (*q == '/' || *q == '\\') b = q + 1;
+    char *dot = strrchr(b, '.');
+    if (dot && (!strcmp(dot, ".dll") || !strcmp(dot, ".so") || !strcmp(dot, ".dylib") || !strcmp(dot, ".jnilib"))) *dot = 0;
+#ifndef _WIN32
+    if (!strncmp(b, "lib", 3)) b += 3;
+#endif
+    int linked = j_jni_load_library(b);
+    if (!linked && strrchr(b, '-')) linked = j_jni_load_library(strrchr(b, '-') + 1);
+    free(n);
+    if (!linked) log_load("load", name);
 }
 jref m_java_lang_System__mapLibraryName__Ljava_lang_String__Ljava_lang_String(jref name) {
     if (!name) { j_throw_npe(); return 0; }

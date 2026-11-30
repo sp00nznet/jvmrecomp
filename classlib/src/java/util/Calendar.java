@@ -93,4 +93,5 @@ public class Calendar {
         long local = days * 86400000L + f[HOUR_OF_DAY] * 3600000L + f[MINUTE] * 60000L + f[SECOND] * 1000L + f[MILLISECOND];
         setTimeInMillis(local - zone.getRawOffset());
     }
+    public static Calendar getInstance(TimeZone z, Locale l) { return new GregorianCalendar(z); }
 }

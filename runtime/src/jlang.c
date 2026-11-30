@@ -384,12 +384,11 @@ jref S_java_lang_Boolean__TYPE__Ljava_lang_Class, S_java_lang_Byte__TYPE__Ljava_
      S_java_lang_Integer__TYPE__Ljava_lang_Class, S_java_lang_Long__TYPE__Ljava_lang_Class,
      S_java_lang_Float__TYPE__Ljava_lang_Class, S_java_lang_Double__TYPE__Ljava_lang_Class,
      S_java_lang_Void__TYPE__Ljava_lang_Class;
-/* ponytail: Charset constants are bare markers (all text is UTF-8); Locale
- * objects carry only their tag (locale.c) and formatting is locale-free */
-jref S_java_nio_charset_StandardCharsets__UTF_8__Ljava_nio_charset_Charset,
-     S_java_nio_charset_StandardCharsets__US_ASCII__Ljava_nio_charset_Charset,
-     S_java_nio_charset_StandardCharsets__ISO_8859_1__Ljava_nio_charset_Charset,
-     S_java_util_Locale__ENGLISH__Ljava_util_Locale, S_java_util_Locale__ROOT__Ljava_util_Locale,
+/* Locale objects carry only their tag (locale.c) and formatting is
+ * locale-free. The Charset constants are the classlib's
+ * (java.nio.charset.StandardCharsets); the runtime treats all text as UTF-8. */
+jref S_java_lang_String__CASE_INSENSITIVE_ORDER__Ljava_util_Comparator;
+jref S_java_util_Locale__ENGLISH__Ljava_util_Locale, S_java_util_Locale__ROOT__Ljava_util_Locale,
      S_java_util_Locale__US__Ljava_util_Locale;
 extern const jclass PRIM_boolean, PRIM_byte, PRIM_char, PRIM_short, PRIM_int, PRIM_long, PRIM_float, PRIM_double, PRIM_void;
 
@@ -408,9 +407,8 @@ void j_runtime_init(void) {
     S_java_lang_Float__TYPE__Ljava_lang_Class = j_class_object(&PRIM_float);
     S_java_lang_Double__TYPE__Ljava_lang_Class = j_class_object(&PRIM_double);
     S_java_lang_Void__TYPE__Ljava_lang_Class = j_class_object(&PRIM_void);
-    S_java_nio_charset_StandardCharsets__UTF_8__Ljava_nio_charset_Charset = j_new(&CLASS_java_lang_Object);
-    S_java_nio_charset_StandardCharsets__US_ASCII__Ljava_nio_charset_Charset = j_new(&CLASS_java_lang_Object);
-    S_java_nio_charset_StandardCharsets__ISO_8859_1__Ljava_nio_charset_Charset = j_new(&CLASS_java_lang_Object);
+    { extern const jclass CLASS_java_lang_String_CaseInsensitiveComparator;
+      S_java_lang_String__CASE_INSENSITIVE_ORDER__Ljava_util_Comparator = j_new(&CLASS_java_lang_String_CaseInsensitiveComparator); }
     { jref j_locale_new(const char *lang, const char *country);
       S_java_util_Locale__ENGLISH__Ljava_util_Locale = j_locale_new("en", "");
       S_java_util_Locale__ROOT__Ljava_util_Locale = j_locale_new("", "");
@@ -603,10 +601,29 @@ jint m_java_lang_Enum__ordinal____I(jref t) { return ((EnumObj *)t)->ordinal; }
 jint m_java_lang_Enum__compareTo__Ljava_lang_Enum__I(jref t, jref o) {
     return ((EnumObj *)t)->ordinal - ((EnumObj *)o)->ordinal;
 }
-/* ponytail: needs reflection metadata (M1) to find the constants by name */
+/* the constant by name, from the enum's values() (reflect2.c) */
 jref m_java_lang_Enum__valueOf__Ljava_lang_ClassLjava_lang_String__Ljava_lang_Enum(jref c, jref n) {
-    (void)c; (void)n;
-    j_throw_class(&CLASS_java_lang_IllegalArgumentException, "Enum.valueOf needs reflection (not yet)");
+    jref m_java_lang_Class__getEnumConstants____aLjava_lang_Object(jref);
+    jref m_java_lang_Class__getCanonicalName____Ljava_lang_String(jref);
+    if (!n) { j_throw_class(&CLASS_java_lang_NullPointerException, "Name is null"); return 0; }
+    if (!c) { j_throw_npe(); return 0; }
+    jref a = m_java_lang_Class__getEnumConstants____aLjava_lang_Object(c);
+    if (J_EXC) return 0;
+    if (a) {
+        ArrayObj *arr = (ArrayObj *)a;
+        for (jint i = 0; i < arr->length; i++) {
+            jref e = ((jref *)J_ARRDATA(arr))[i];
+            if (e && j_equals(((EnumObj *)e)->name, n)) return e;
+        }
+    }
+    jref sb = j_cat_begin();
+    j_cat_str(sb, j_strlit("No enum constant "));
+    j_cat_str(sb, m_java_lang_Class__getCanonicalName____Ljava_lang_String(c));
+    j_cat_str(sb, j_strlit("."));
+    j_cat_str(sb, n);
+    char *m = j_string_to_cstr(j_cat_end(sb));
+    j_throw_class(&CLASS_java_lang_IllegalArgumentException, m);
+    free(m);
     return 0;
 }
 jint j_enum_is(jref o, const char *name) {

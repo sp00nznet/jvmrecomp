@@ -98,6 +98,18 @@ jref m_java_lang_String__toCharArray____aC(jref t) {
     memcpy(J_ARRDATA(a), S(t)->chars, (size_t)S(t)->length * 2);
     return a;
 }
+void m_java_lang_String__getChars__IIaCI__V(jref t, jint b, jint e, jref dst, jint at) {
+    if (!dst) { j_throw_npe(); return; }
+    if (b < 0 || e > S(t)->length || b > e) {
+        j_throw_class(&CLASS_java_lang_StringIndexOutOfBoundsException, "getChars");
+        return;
+    }
+    if (at < 0 || at > ((ArrayObj *)dst)->length - (e - b)) {
+        j_throw_class(&CLASS_java_lang_ArrayIndexOutOfBoundsException, "getChars");
+        return;
+    }
+    memcpy((uint16_t *)J_ARRDATA(dst) + at, S(t)->chars + b, (size_t)(e - b) * 2);
+}
 jref m_java_lang_String__getBytes____aB(jref t) {
     char *u = j_string_to_cstr(t);
     jint n = (jint)strlen(u);
@@ -230,3 +242,136 @@ void m_java_lang_String___init___aBLjava_nio_charset_Charset__V(jref t, jref a, 
 void m_java_lang_String___init___aB__V(jref t, jref a) {
     m_java_lang_String___init___aBII__V(t, a, 0, ((ArrayObj *)a)->length);
 }
+
+/* ---- String / StringBuilder, round 6 ------------------------------------------- */
+extern const jclass CLASS_java_lang_IndexOutOfBoundsException;
+/* the deprecated box constructors */
+void m_java_lang_Long___init___J__V(jref t, jlong v) { ((BoxObj *)t)->v.j = v; }
+void m_java_lang_Float___init___F__V(jref t, jfloat v) { ((BoxObj *)t)->v.f = v; }
+void m_java_lang_Double___init___D__V(jref t, jdouble v) { ((BoxObj *)t)->v.d = v; }
+void m_java_lang_Short___init___S__V(jref t, jint v) { ((BoxObj *)t)->v.i = (int16_t)v; }
+void m_java_lang_Byte___init___B__V(jref t, jint v) { ((BoxObj *)t)->v.i = (int8_t)v; }
+void m_java_lang_Boolean___init___Z__V(jref t, jint v) { ((BoxObj *)t)->v.i = v != 0; }
+void m_java_lang_Character___init___C__V(jref t, jint v) { ((BoxObj *)t)->v.i = v & 0xffff; }
+/* the deprecated String(byte[] ascii, int hibyte, int offset, int count) */
+void m_java_lang_String___init___aBIII__V(jref t, jref a, jint hi, jint off, jint len) {
+    if (!a) { j_throw_npe(); return; }
+    if (off < 0 || len < 0 || off > ((ArrayObj *)a)->length - len) { j_throw_class(&CLASS_java_lang_StringIndexOutOfBoundsException, "String"); return; }
+    jchar *c = (jchar *)malloc((size_t)(len ? len : 1) * 2);
+    const uint8_t *b = (const uint8_t *)J_ARRDATA(a) + off;
+    for (jint i = 0; i < len; i++) c[i] = (jchar)(((hi & 0xff) << 8) | b[i]);
+    jref s = j_string_from_chars(c, len);
+    free(c);
+    S(t)->length = S(s)->length;
+    S(t)->chars = S(s)->chars;
+    S(t)->hash = 0;
+}
+jint m_java_lang_String__contentEquals__Ljava_lang_CharSequence__Z(jref t, jref cs) {
+    if (!cs) { j_throw_npe(); return 0; }
+    jref s = as_string(cs);
+    if (J_EXC) return 0;
+    return S(s)->length == S(t)->length && memcmp(S(s)->chars, S(t)->chars, (size_t)S(t)->length * 2) == 0;
+}
+jint m_java_lang_String__regionMatches__ZILjava_lang_StringII__Z(jref t, jint ic, jint to, jref other, jint oo, jint len) {
+    if (!other) { j_throw_npe(); return 0; }
+    StringObj *a = S(t), *b = S(other);
+    if (to < 0 || oo < 0 || (jlong)to > (jlong)a->length - len || (jlong)oo > (jlong)b->length - len) return 0;
+    for (jint i = 0; i < len; i++) {
+        jchar x = a->chars[to + i], y = b->chars[oo + i];
+        if (x == y) continue;
+        if (!ic || (upper(x) != upper(y) && lower(upper(x)) != lower(upper(y)))) return 0;
+    }
+    return 1;
+}
+jint m_java_lang_String__regionMatches__ILjava_lang_StringII__Z(jref t, jint to, jref other, jint oo, jint len) {
+    return m_java_lang_String__regionMatches__ZILjava_lang_StringII__Z(t, 0, to, other, oo, len);
+}
+jref m_java_lang_String__stripLeading____Ljava_lang_String(jref t) {
+    StringObj *s = S(t);
+    jint b = 0;
+    while (b < s->length && (s->chars[b] == ' ' || (s->chars[b] >= 9 && s->chars[b] <= 13) || (s->chars[b] >= 0x1C && s->chars[b] <= 0x1F))) b++;
+    return b == 0 ? t : j_string_from_chars(s->chars + b, s->length - b);
+}
+static void sb_room(StringBufferObj *b, jint need) {
+    if (need <= b->cap) return;
+    jint nc = b->cap * 2 + 2;
+    if (nc < need) nc = need;
+    jchar *n = (jchar *)malloc((size_t)nc * 2);
+    if (b->length) memcpy(n, b->chars, (size_t)b->length * 2);
+    b->chars = n;
+    b->cap = nc;
+}
+static jref sb_append_sub(jref t, jref arr, jint off, jint len) {
+    if (!arr) { j_throw_npe(); return 0; }
+    if (off < 0 || len < 0 || off > ((ArrayObj *)arr)->length - len) { j_throw_class(&CLASS_java_lang_IndexOutOfBoundsException, "append"); return 0; }
+    StringBufferObj *b = B(t);
+    sb_room(b, b->length + len);
+    memcpy(b->chars + b->length, (jchar *)J_ARRDATA(arr) + off, (size_t)len * 2);
+    b->length += len;
+    return t;
+}
+static jint sb_last_index_of(jref t, jref s, jint from) {
+    StringObj tmp = { { &CLASS_java_lang_String }, B(t)->length, B(t)->chars, 0 };
+    return last_index_of(&tmp, S(s), from);
+}
+static jref sb_replace(jref t, jint start, jint end, jref str) {
+    StringBufferObj *b = B(t);
+    if (start < 0 || start > b->length || start > end) { j_throw_class(&CLASS_java_lang_StringIndexOutOfBoundsException, "replace"); return 0; }
+    if (end > b->length) end = b->length;
+    jint n = S(str)->length, nl = b->length - (end - start) + n;
+    sb_room(b, nl);
+    memmove(b->chars + start + n, b->chars + end, (size_t)(b->length - end) * 2);
+    memcpy(b->chars + start, S(str)->chars, (size_t)n * 2);
+    b->length = nl;
+    return t;
+}
+#define SB_MORE2(C)                                                                                \
+jref m_java_lang_##C##__append__aCII__Ljava_lang_##C(jref t, jref a, jint o, jint n) { return sb_append_sub(t, a, o, n); } \
+void m_java_lang_##C##__ensureCapacity__I__V(jref t, jint n) { if (n > 0) sb_room(B(t), n); }        \
+jint m_java_lang_##C##__capacity____I(jref t) { return B(t)->cap; }                                  \
+void m_java_lang_##C##__trimToSize____V(jref t) { (void)t; }                                         \
+jint m_java_lang_##C##__lastIndexOf__Ljava_lang_String__I(jref t, jref s) { return sb_last_index_of(t, s, B(t)->length); } \
+jint m_java_lang_##C##__lastIndexOf__Ljava_lang_StringI__I(jref t, jref s, jint f) { return sb_last_index_of(t, s, f); } \
+jint m_java_lang_##C##__indexOf__Ljava_lang_StringI__I(jref t, jref s, jint f) {                     \
+    StringObj tmp = { { &CLASS_java_lang_String }, B(t)->length, B(t)->chars, 0 };                    \
+    return index_of(&tmp, S(s), f); }                                                                 \
+jref m_java_lang_##C##__replace__IILjava_lang_String__Ljava_lang_##C(jref t, jint s, jint e, jref str) { return sb_replace(t, s, e, str); }
+SB_MORE2(StringBuilder)
+SB_MORE2(StringBuffer)
+
+/* ---- Byte, Short, Character statics ------------------------------------------------ */
+jint m_java_lang_Byte__toUnsignedInt__B__I(jint b) { return b & 0xff; }
+jlong m_java_lang_Byte__toUnsignedLong__B__J(jint b) { return b & 0xff; }
+jint m_java_lang_Short__toUnsignedInt__S__I(jint s) { return s & 0xffff; }
+jint m_java_lang_Integer__parseInt__Ljava_lang_StringI__I(jref s, jint radix);
+jint m_java_lang_Byte__parseByte__Ljava_lang_StringI__B(jref s, jint radix) {
+    jint v = m_java_lang_Integer__parseInt__Ljava_lang_StringI__I(s, radix);
+    if (J_EXC) return 0;
+    if (v < -128 || v > 127) {
+        char *c = j_string_to_cstr(s);
+        char msg[300];
+        snprintf(msg, sizeof msg, "Value out of range. Value:\"%s\" Radix:%d", c, radix);
+        free(c);
+        j_throw_class(&CLASS_java_lang_NumberFormatException, msg);
+        return 0;
+    }
+    return v;
+}
+
+/* String.CASE_INSENSITIVE_ORDER's compare (the object: jlang.c, its class: class_meta.c) */
+jint m_java_lang_String__compareToIgnoreCase__Ljava_lang_String__I(jref t, jref s);
+jint j_string_cio_compare(jref self, jref a, jref b) {
+    (void)self;
+    if (!a || !b) { j_throw_npe(); return 0; }
+    return m_java_lang_String__compareToIgnoreCase__Ljava_lang_String__I(a, b);
+}
+
+/* ---- Character: surrogates and code points ------------------------------------ */
+jint m_java_lang_Character__isSurrogate__C__Z(jint c) { return c >= 0xd800 && c <= 0xdfff; }
+jint m_java_lang_Character__highSurrogate__I__C(jint cp) { return (jchar)(((uint32_t)cp >> 10) + (0xd800 - (0x10000 >> 10))); }
+jint m_java_lang_Character__lowSurrogate__I__C(jint cp) { return (jchar)((cp & 0x3ff) + 0xdc00); }
+jint m_java_lang_Character__isSupplementaryCodePoint__I__Z(jint cp) { return cp >= 0x10000 && cp <= 0x10ffff; }
+jint m_java_lang_Character__isBmpCodePoint__I__Z(jint cp) { return ((uint32_t)cp >> 16) == 0; }
+jint m_java_lang_Character__isValidCodePoint__I__Z(jint cp) { return cp >= 0 && cp <= 0x10ffff; }
+jint m_java_lang_Character__charCount__I__I(jint cp) { return cp >= 0x10000 ? 2 : 1; }
+jint m_java_lang_Character__isSurrogatePair__CC__Z(jint h, jint l) { return h >= 0xd800 && h <= 0xdbff && l >= 0xdc00 && l <= 0xdfff; }

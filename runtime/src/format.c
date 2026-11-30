@@ -99,8 +99,8 @@ static jref java_format(jref fmt, jref args) {
             else break;
         }
         int width = 0, prec = -1;
-        while (AT(i) >= '0' && AT(i) <= '9') width = width * 10 + (AT(i++) - '0');
-        if (AT(i) == '.') { prec = 0; i++; while (AT(i) >= '0' && AT(i) <= '9') prec = prec * 10 + (AT(i++) - '0'); }
+        while (AT(i) >= '0' && AT(i) <= '9') { width = width * 10 + (AT(i) - '0'); i++; }
+        if (AT(i) == '.') { prec = 0; i++; while (AT(i) >= '0' && AT(i) <= '9') { prec = prec * 10 + (AT(i) - '0'); i++; } }
         jchar conv = AT(i);
         if (conv == '%') { j_cat_C(sb, '%'); continue; }
         if (conv == 'n') { j_cat_C(sb, '\n'); continue; }

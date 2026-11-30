@@ -10,6 +10,46 @@ public interface List<E> extends Collection<E> {
     int lastIndexOf(Object o);
     List<E> subList(int from, int to);
 
+    default ListIterator<E> listIterator() { return listIterator(0); }
+    /* by index, over get/set/add/remove */
+    default ListIterator<E> listIterator(int index) {
+        if (index < 0 || index > size()) throw new IndexOutOfBoundsException("Index: " + index);
+        List<E> self = this;
+        return new ListIterator<E>() {
+            int cursor = index, last = -1;
+            public boolean hasNext() { return cursor < self.size(); }
+            public E next() {
+                if (cursor >= self.size()) throw new NoSuchElementException();
+                last = cursor;
+                return self.get(cursor++);
+            }
+            public boolean hasPrevious() { return cursor > 0; }
+            public E previous() {
+                if (cursor <= 0) throw new NoSuchElementException();
+                last = --cursor;
+                return self.get(cursor);
+            }
+            public int nextIndex() { return cursor; }
+            public int previousIndex() { return cursor - 1; }
+            public void remove() {
+                if (last < 0) throw new IllegalStateException();
+                self.remove(last);
+                if (last < cursor) cursor--;
+                last = -1;
+            }
+            public void set(E e) { if (last < 0) throw new IllegalStateException(); self.set(last, e); }
+            public void add(E e) { self.add(cursor++, e); last = -1; }
+        };
+    }
+
+    /* SequencedCollection (Java 21) */
+    default E getFirst() { if (isEmpty()) throw new NoSuchElementException(); return get(0); }
+    default E getLast() { if (isEmpty()) throw new NoSuchElementException(); return get(size() - 1); }
+    default E removeFirst() { if (isEmpty()) throw new NoSuchElementException(); return remove(0); }
+    default E removeLast() { if (isEmpty()) throw new NoSuchElementException(); return remove(size() - 1); }
+    default void addFirst(E e) { add(0, e); }
+    default void addLast(E e) { add(e); }
+
     default void sort(Comparator<? super E> c) {
         Object[] a = toArray();
         Arrays.sort(a, (Comparator) c);

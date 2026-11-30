@@ -3,6 +3,13 @@ package java.io;
 
 public abstract class InputStream implements Closeable {
     public InputStream() {}
+    public static InputStream nullInputStream() {
+        return new InputStream() {
+            private boolean closed;
+            public int read() throws IOException { if (closed) throw new IOException("Stream closed"); return -1; }
+            public void close() { closed = true; }
+        };
+    }
     public abstract int read() throws IOException;
     public int read(byte[] b) throws IOException { return read(b, 0, b.length); }
     public int read(byte[] b, int off, int len) throws IOException {
