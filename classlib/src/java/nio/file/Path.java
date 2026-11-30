@@ -6,6 +6,11 @@ import java.io.File;
 
 public interface Path extends Comparable<Path>, Iterable<Path> {
     static Path of(String first, String... more) { return PathImpl.of(first, more); }
+    static Path of(java.net.URI uri) {
+        String p = uri.getPath();
+        if (p.length() > 2 && p.charAt(0) == '/' && p.charAt(2) == ':') p = p.substring(1);   /* /C:/x */
+        return PathImpl.of(p);
+    }
     boolean isAbsolute();
     Path getRoot();
     Path getFileName();

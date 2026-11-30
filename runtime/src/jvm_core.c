@@ -327,6 +327,14 @@ static void trace_throw(jref ex) {
     int n = backtrace(pcs, 24);
     backtrace_symbols_fd(pcs, n, 2);
 #endif
+#if defined(_WIN32)
+    /* return addresses as offsets into the executable: symbolize them with
+     * its PDB (llvm-symbolizer --obj=<exe> --adjust-vma=0 0x<offset>) */
+    void *pcs[24];
+    USHORT n = CaptureStackBackTrace(1, 24, pcs, NULL);
+    uintptr_t base = (uintptr_t)GetModuleHandleA(NULL);
+    for (USHORT i = 0; i < n; i++) fprintf(stderr, "  +0x%llx\n", (unsigned long long)((uintptr_t)pcs[i] - base));
+#endif
 }
 
 void j_throw(jref ex) {

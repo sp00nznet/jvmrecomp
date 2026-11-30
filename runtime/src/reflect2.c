@@ -607,6 +607,16 @@ extern const jclass CLASS_java_lang_ClassLoader;
 static jobject g_loader;            /* in data */
 static jref loader(void) { g_loader.cls = &CLASS_java_lang_ClassLoader; return &g_loader; }
 jref m_java_lang_Class__getClassLoader____Ljava_lang_ClassLoader(jref t) { (void)t; return loader(); }
+/* the classlib's ProtectionDomain.jvmrecompDefault(): one code source */
+jref m_java_lang_Class__getProtectionDomain____Ljava_security_ProtectionDomain(jref t) {
+    (void)t;
+    const jrefl_class *r = j_refl_find("java/security/ProtectionDomain");
+    for (uint32_t i = 0; r && i < r->nmethods; i++)
+        if (!strcmp(r->methods[i].name, "jvmrecompDefault")) return do_invoke(r->cls, &r->methods[i], 0, 0);
+    return 0;
+}
+/* no URLs: resources come as streams (getResourceAsStream, j_on_resource) */
+jref m_java_lang_Class__getResource__Ljava_lang_String__Ljava_net_URL(jref t, jref n) { (void)t; (void)n; return 0; }
 jref m_java_lang_ClassLoader__getSystemClassLoader____Ljava_lang_ClassLoader(void) { return loader(); }
 jref m_java_lang_ClassLoader__getPlatformClassLoader____Ljava_lang_ClassLoader(void) { return loader(); }
 jref m_java_lang_Thread__getContextClassLoader____Ljava_lang_ClassLoader(jref t) { (void)t; return loader(); }

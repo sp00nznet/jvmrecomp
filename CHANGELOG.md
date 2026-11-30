@@ -10,6 +10,19 @@ All notable changes to this project are documented here. The format follows
 - Lifted code throws NullPointerException on a field read or write through
   a null reference (#3); `Exceptions` covers fields, array stores and array
   length.
+- Classlib (#3): `BigInteger` and `BigDecimal` (construction, comparison,
+  conversion, add/subtract/multiply/shift/bit operations), `MessageDigest`
+  (MD5, SHA-1, SHA-256, from their specifications), `HexFormat`,
+  `EnumSet`, `EnumMap`, `java.net.URL`/`URI`, `ProtectionDomain` and
+  `CodeSource`, `java.lang.management` (`ManagementFactory` and its beans,
+  answered from what the runtime knows), `Path.of(URI)`, `File.toURI`.
+- Runtime (#3): `java.security.SecureRandom` on the OS's entropy
+  (BCryptGenRandom, getrandom), `Class.getResource` (no URLs: null),
+  `Class.getProtectionDomain`, `Enum.getDeclaringClass`, `String.join` over
+  an Iterable, `Integer/Long.rotateRight`, `compareUnsigned`,
+  `Character.forDigit`; on Windows `JVMRECOMP_TRACE` prints each throw's
+  return addresses as offsets into the executable (symbolize with its PDB).
+- tests/: `Digest` and `BigNum`.
 - JNI (#2): `runtime/src/jni.c`, a JNIEnv and JavaVM with the JNI
   specification's 235-slot layout (our own `runtime/include/jni/jni.h`, from
   `tools/gen_jni.py`): classes, methods and calls (boxed through the

@@ -167,3 +167,53 @@ void m_java_lang_String___init___Ljava_lang_String__V(jref t, jref s) {
     ((StringObj *)t)->chars = ((StringObj *)s)->chars;   /* strings are immutable: share */
     ((StringObj *)t)->hash = ((StringObj *)s)->hash;
 }
+
+/* Enum.getDeclaringClass: the enum, also for a constant with its own body
+ * (a subclass of the enum) */
+jref m_java_lang_Enum__getDeclaringClass____Ljava_lang_Class(jref e) {
+    const jclass *c = e->cls;
+    if (c->super && c->super != &CLASS_java_lang_Enum) c = c->super;
+    return j_class_object(c);
+}
+jint m_java_lang_Integer__rotateRight__II__I(jint v, jint d) {
+    uint32_t u = (uint32_t)v; d &= 31;
+    return (jint)(d ? (u >> d) | (u << (32 - d)) : u);
+}
+jlong m_java_lang_Long__rotateRight__JI__J(jlong v, jint d) {
+    uint64_t u = (uint64_t)v; d &= 63;
+    return (jlong)(d ? (u >> d) | (u << (64 - d)) : u);
+}
+jint m_java_lang_Integer__compareUnsigned__II__I(jint a, jint b) {
+    return (uint32_t)a < (uint32_t)b ? -1 : (uint32_t)a > (uint32_t)b;
+}
+jint m_java_lang_Long__compareUnsigned__JJ__I(jlong a, jlong b) {
+    return (uint64_t)a < (uint64_t)b ? -1 : (uint64_t)a > (uint64_t)b;
+}
+jint m_java_lang_Character__forDigit__II__C(jint d, jint radix) {
+    if (radix < 2 || radix > 36 || d < 0 || d >= radix) return 0;
+    return d < 10 ? '0' + d : 'a' + d - 10;
+}
+
+/* String.join(delimiter, Iterable); the array form is in strings2.c */
+static void join_add(jref sb, jref s) { j_cat_str(sb, s ? j_to_string(s) : j_strlit("null")); }
+jref m_java_lang_String__join__Ljava_lang_CharSequenceLjava_lang_Iterable__Ljava_lang_String(jref delim, jref it) {
+    if (!delim || !it) { j_throw_npe(); return 0; }
+    typedef jref (*itfn)(jref);
+    typedef jint (*hasfn)(jref);
+    jref iter = ((itfn)j_vfind(it->cls, "iterator", "()Ljava/util/Iterator;"))(it);
+    if (J_EXC) return 0;
+    hasfn has = (hasfn)j_vfind(iter->cls, "hasNext", "()Z");
+    itfn next = (itfn)j_vfind(iter->cls, "next", "()Ljava/lang/Object;");
+    jref sb = j_cat_begin();
+    jref d = j_to_string(delim);
+    int first = 1;
+    while (has(iter)) {
+        if (J_EXC) return 0;
+        jref e = next(iter);
+        if (J_EXC) return 0;
+        if (!first) j_cat_str(sb, d);
+        join_add(sb, e);
+        first = 0;
+    }
+    return J_EXC ? 0 : j_cat_end(sb);
+}

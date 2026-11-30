@@ -203,6 +203,9 @@ D(m_java_lang_Runtime__exec__aLjava_lang_String__Ljava_lang_Process)
 D(m_java_lang_Class__getClassLoader____Ljava_lang_ClassLoader)
 D(m_java_lang_Thread__getContextClassLoader____Ljava_lang_ClassLoader)
 D(m_java_lang_Thread__setContextClassLoader__Ljava_lang_ClassLoader__V)
+D(m_java_lang_Class__getResource__Ljava_lang_String__Ljava_net_URL)
+D(m_java_lang_Enum__getDeclaringClass____Ljava_lang_Class)
+D(m_java_lang_Class__getProtectionDomain____Ljava_security_ProtectionDomain)
 #undef D
 
 #define M(n, d, f) { n, d, (void *)&f }
@@ -241,6 +244,8 @@ IFACE(CLASS_java_io_Serializable, "java/io/Serializable");
 static const jmethod T_Class[] = {
     M("getSuperclass", "()Ljava/lang/Class;", m_java_lang_Class__getSuperclass____Ljava_lang_Class),
     M("getClassLoader", "()Ljava/lang/ClassLoader;", m_java_lang_Class__getClassLoader____Ljava_lang_ClassLoader),
+    M("getProtectionDomain", "()Ljava/security/ProtectionDomain;", m_java_lang_Class__getProtectionDomain____Ljava_security_ProtectionDomain),
+    M("getResource", "(Ljava/lang/String;)Ljava/net/URL;", m_java_lang_Class__getResource__Ljava_lang_String__Ljava_net_URL),
     M("getPackage", "()Ljava/lang/Package;", m_java_lang_Class__getPackage____Ljava_lang_Package),
     M("getPackageName", "()Ljava/lang/String;", m_java_lang_Class__getPackageName____Ljava_lang_String),
     M("getDeclaredMethods", "()[Ljava/lang/reflect/Method;", m_java_lang_Class__getDeclaredMethods____aLjava_lang_reflect_Method),
@@ -460,6 +465,7 @@ static const jmethod T_Enum[] = {
     M("name", "()Ljava/lang/String;", m_java_lang_Enum__name____Ljava_lang_String),
     M("toString", "()Ljava/lang/String;", m_java_lang_Enum__toString____Ljava_lang_String),
     M("ordinal", "()I", m_java_lang_Enum__ordinal____I),
+    M("getDeclaringClass", "()Ljava/lang/Class;", m_java_lang_Enum__getDeclaringClass____Ljava_lang_Class),
     M("compareTo", "(Ljava/lang/Enum;)I", m_java_lang_Enum__compareTo__Ljava_lang_Enum__I),
     M("compareTo", "(Ljava/lang/Object;)I", m_java_lang_Enum__compareTo__Ljava_lang_Enum__I),
 };
