@@ -3,7 +3,7 @@
  * itables), type checks, arrays, exceptions (the pending slot), and the
  * arithmetic helpers with JVM-defined semantics.
  *
- * GC: none yet. We allocate and never free; a collector is M1 work.
+ * The heap is gc.c's; threads and monitors are threads.c's.
  */
 #include "jvm/runtime.h"
 #include <stdio.h>
@@ -133,8 +133,7 @@ static jlong itable_missing(void) {
 }
 
 /* itables: built on first use per (class, interface) and cached in an
- * open-addressed table. ponytail: no lock; threads (M1) need one, or
- * per-class tables emitted by the lifter. */
+ * open-addressed table, under the runtime lock. */
 typedef struct { const jclass *cls, *iface; void **table; } itab_ent;
 static itab_ent *g_itabs;
 static size_t g_itab_cap, g_itab_n;
@@ -152,9 +151,17 @@ static void itab_insert(const jclass *c, const jclass *i, void **t) {
     g_itab_n++;
 }
 
+static void **itable_locked(const jclass *c, const jclass *iface);
+/* ponytail: one runtime lock around every lookup; per-class itables
+ * emitted by the lifter when profiling asks */
 void **j_itable(jref obj, const jclass *iface) {
     if (J_UNLIKELY(!obj)) { j_throw_npe(); return NULL; }
-    const jclass *c = obj->cls;
+    j_rt_lock();
+    void **t = itable_locked(obj->cls, iface);
+    j_rt_unlock();
+    return t;
+}
+static void **itable_locked(const jclass *c, const jclass *iface) {
     if (g_itab_cap) {
         size_t k = itab_hash(c, iface) & (g_itab_cap - 1);
         while (g_itabs[k].cls) {
@@ -228,7 +235,8 @@ struct arrcls { const jclass *elem; jclass cls; struct arrcls *next; };
 static struct arrcls *g_arrcls;
 const jclass *j_array_class_of(const jclass *elem) {
     if (!elem || elem == &CLASS_java_lang_Object) return &CLASS_array_ref;
-    for (struct arrcls *a = g_arrcls; a; a = a->next) if (a->elem == elem) return &a->cls;
+    j_rt_lock();
+    for (struct arrcls *a = g_arrcls; a; a = a->next) if (a->elem == elem) { j_rt_unlock(); return &a->cls; }
     struct arrcls *a = (struct arrcls *)calloc(1, sizeof *a);
     size_t n = strlen(elem->name) + 4;
     char *nm = (char *)malloc(n);
@@ -241,6 +249,7 @@ const jclass *j_array_class_of(const jclass *elem) {
     a->cls.prim = J_AT_REF;
     a->next = g_arrcls;
     g_arrcls = a;
+    j_rt_unlock();
     return &a->cls;
 }
 
@@ -347,7 +356,9 @@ static void uncaught_message(char *msg, size_t n) {
     J_EXC = NULL;
     char *s = j_string_to_cstr(j_to_string(ex));
     J_EXC = NULL;
-    snprintf(msg, n, "Exception in thread \"main\" %s", s);
+    char *tn = j_thread_name_cstr();
+    snprintf(msg, n, "Exception in thread \"%s\" %s", tn ? tn : "main", s);
+    free(tn);
     free(s);
 }
 void j_uncaught_report(void) {

@@ -2,18 +2,25 @@
  * gc.c -- the heap: a conservative, stop-the-world mark-sweep collector over
  * 64 KB pages of size-classed slots (Boehm-style, our own code).
  *
- * Roots: the main thread's stack (its top down to the collection point) and
- * registers, the program's writable data and bss (every
- * static field, lifted or runtime), and the pending exception (J_EXC lives
- * in thread-local storage). Every word that points into an allocated slot
+ * Roots: every thread's stack (its top down to where it stopped) and
+ * registers, the program's writable data and bss (every static field,
+ * lifted or runtime), and each thread's Thread object and pending exception
+ * (J_EXC lives in thread-local storage). Every word that points into an allocated slot
  * (interior pointers included) keeps that slot alive, and live slots are
  * scanned the same way, so no object layout is needed.
  *
  * j_alloc returns zeroed memory. A collection runs when the bytes allocated
  * since the last one pass max(64 MB, the live size after it).
  *
- * ponytail: one thread (M2 brings threads: stop them at safepoints and scan
- * their stacks); no finalizers or weak references; memory held in malloc'd
+ * Threads: allocation takes one heap lock (ponytail: no per-thread
+ * allocation buffers yet; add them when allocation contention shows). A
+ * collection stops every other thread where it is (threads.c: suspension,
+ * no safepoint polls), and while they're stopped calls nothing that could
+ * need a lock a stopped thread holds: no malloc/free (the mark stack is
+ * mapped memory, page bitmaps are kept for reuse, dead monitors are freed
+ * after the world restarts).
+ *
+ * ponytail: no finalizers or weak references; memory held in malloc'd
  * blocks isn't scanned, so runtime C code keeps object references on its
  * stack or in heap objects, never only in malloc'd memory.
  *
@@ -36,9 +43,23 @@
 #define PAGE (1u << PAGE_SHIFT)
 #define HEAP_RESERVE ((size_t)16 << 30)          /* 16 GB of address space */
 #define MAX_SMALL 32768u
+#define BITS_BYTES (PAGE / 16 * 2 / 8)                /* the smallest class has the most slots */
 
 static size_t g_used;                            /* bytes in live + new slots */
 
+/* the heap lock (not recursive: a collection runs inside it, never takes it) */
+#ifdef _WIN32
+static SRWLOCK g_heap_mx = SRWLOCK_INIT;
+static void heap_lock(void) { AcquireSRWLockExclusive(&g_heap_mx); }
+static void heap_unlock(void) { ReleaseSRWLockExclusive(&g_heap_mx); }
+#else
+#include <pthread.h>
+static pthread_mutex_t g_heap_mx = PTHREAD_MUTEX_INITIALIZER;
+static void heap_lock(void) { pthread_mutex_lock(&g_heap_mx); }
+static void heap_unlock(void) { pthread_mutex_unlock(&g_heap_mx); }
+#endif
+
+static void *j_alloc_locked(size_t n);
 #ifdef JVM_BUMP_ARENA
 /* ---- the old bump arena (no collection) ------------------------------------ */
 #define J_ARENA_CAP (256u * 1024u * 1024u)
@@ -54,6 +75,12 @@ static void arena_init(void) {
     if (!g_arena) j_fatal("j_alloc: arena reserve failed");
 }
 void *j_alloc(size_t n) {
+    heap_lock();
+    void *p = j_alloc_locked(n);
+    heap_unlock();
+    return p;
+}
+static void *j_alloc_locked(size_t n) {
     if (!g_arena) arena_init();
     if (n == 0) n = 1;
     n = (n + 7u) & ~(size_t)7u;
@@ -147,7 +174,9 @@ static page *new_small_page(int c) {
     p->size = g_classes[c];
     p->nslots = PAGE / p->size;
     p->live = 0;
-    p->bits = (uint8_t *)calloc((p->nslots * 2 + 7) / 8, 1);
+    if (!p->bits) p->bits = (uint8_t *)malloc(BITS_BYTES);     /* kept for reuse */
+    if (!p->bits) j_fatal("gc: out of memory for page bits");
+    memset(p->bits, 0, BITS_BYTES);
     p->free = NULL;
     for (uint32_t s = p->nslots; s-- > 0; ) {   /* free list in address order */
         void **slot = (void **)(start + (size_t)s * p->size);
@@ -166,10 +195,17 @@ static page *new_small_page(int c) {
 #define SET_MARK(p, s)  ((p)->bits[(s) >> 2] |= (uint8_t)(2u << (((s) & 3) * 2)))
 #define CLR_MARK(p, s)  ((p)->bits[(s) >> 2] &= (uint8_t)~(2u << (((s) & 3) * 2)))
 
+static void collect(void);
 void *j_alloc(size_t n) {
+    heap_lock();
+    void *p = j_alloc_locked(n);
+    heap_unlock();
+    return p;
+}
+static void *j_alloc_locked(size_t n) {
     if (!g_base) heap_init();
     if (n == 0) n = 1;
-    if (g_since > g_threshold) j_gc();
+    if (g_since > g_threshold) collect();
     int c = n <= MAX_SMALL ? class_of(n) : -1;
     void *mem;
     if (c >= 0) {
@@ -190,6 +226,7 @@ void *j_alloc(size_t n) {
         size_t first = take_pages(pages);
         for (size_t i = 0; i < pages; i++) {
             page *p = &g_pages[first + i];
+            p->free = NULL; p->live = 0; p->next_avail = NULL;
             p->size = (uint32_t)(pages << PAGE_SHIFT);
             p->nslots = 0;
             p->run = (uint32_t)first;
@@ -208,11 +245,28 @@ void *j_alloc(size_t n) {
 static void **g_mstack;
 static size_t g_msp, g_mcap;
 
+/* the mark stack: reserved address space, committed as it grows (no malloc
+ * while other threads are stopped) */
+#define MSTACK_RESERVE ((size_t)1 << 30)
 static void push(void *start, size_t len) {
     if (g_msp + 2 > g_mcap) {
-        g_mcap = g_mcap ? g_mcap * 2 : 65536;
-        g_mstack = (void **)realloc(g_mstack, g_mcap * sizeof(void *));
-        if (!g_mstack) j_fatal("gc: out of memory for the mark stack");
+        if (!g_mstack) {
+#ifdef _WIN32
+            g_mstack = (void **)VirtualAlloc(NULL, MSTACK_RESERVE, MEM_RESERVE, PAGE_NOACCESS);
+#else
+            void *m = mmap(NULL, MSTACK_RESERVE, PROT_READ | PROT_WRITE,
+                           MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+            g_mstack = m == MAP_FAILED ? NULL : (void **)m;
+#endif
+            if (!g_mstack) j_fatal("gc: could not reserve the mark stack");
+        }
+        size_t nc = g_mcap ? g_mcap * 2 : 65536;
+        if (nc * sizeof(void *) > MSTACK_RESERVE) j_fatal("gc: mark stack overflow");
+#ifdef _WIN32
+        if (!VirtualAlloc(g_mstack, nc * sizeof(void *), MEM_COMMIT, PAGE_READWRITE))
+            j_fatal("gc: out of memory for the mark stack");
+#endif
+        g_mcap = nc;
     }
     g_mstack[g_msp++] = start;
     g_mstack[g_msp++] = (void *)len;
@@ -291,8 +345,9 @@ static void scan_stack(void) {
     jmp_buf regs;                       /* spill the registers onto the stack */
     setjmp(regs);
     volatile char here;
-    if (!g_stack_base) g_stack_base = stack_top();
-    const void *lo = (const void *)&here, *hi = g_stack_base;
+    const void *hi = j_thread_stack_hi();
+    if (!hi) { if (!g_stack_base) g_stack_base = stack_top(); hi = g_stack_base; }
+    const void *lo = (const void *)&here;
     if (lo > hi) { const void *t = lo; lo = hi; hi = t; }
     scan_range(lo, hi);
     scan_range(&regs, (char *)&regs + sizeof regs);
@@ -310,7 +365,11 @@ static void sweep(void) {
             if (p->run != i) continue;              /* not the head of its run */
             size_t pages = p->size >> PAGE_SHIFT;
             if (p->large_mark) { p->large_mark = 0; live += p->size; continue; }
-            for (size_t k = 0; k < pages; k++) memset(&g_pages[i + k], 0, sizeof(page));
+            for (size_t k = 0; k < pages; k++) {
+                uint8_t *bits = g_pages[i + k].bits;
+                memset(&g_pages[i + k], 0, sizeof(page));
+                g_pages[i + k].bits = bits;
+            }
 #ifndef _WIN32
             madvise(g_base + (i << PAGE_SHIFT), pages << PAGE_SHIFT, MADV_DONTNEED);
 #endif
@@ -328,8 +387,9 @@ static void sweep(void) {
         }
         live += (size_t)p->live * p->size;
         if (p->live == 0) {                         /* give the page back */
-            free(p->bits);
+            uint8_t *bits = p->bits;                    /* no free() while the world is stopped */
             memset(p, 0, sizeof *p);
+            p->bits = bits;
 #ifndef _WIN32
             madvise(start, PAGE, MADV_DONTNEED);
 #endif
@@ -342,19 +402,38 @@ static void sweep(void) {
 }
 
 static int g_stats = -1;
-void j_gc(void) {
+static void consider_root(uintptr_t w) { consider(w); }
+/* during a collection: is the slot holding p marked? */
+static int is_marked(const void *p) {
+    uintptr_t w = (uintptr_t)p;
+    if (w < (uintptr_t)g_base || w >= (uintptr_t)g_base + (g_top << PAGE_SHIFT)) return 1;
+    size_t i = (w - (uintptr_t)g_base) >> PAGE_SHIFT;
+    page *pg = &g_pages[i];
+    if (pg->size == 0) return 0;
+    if (pg->nslots == 0) return g_pages[pg->run].large_mark;
+    size_t s = (w - (uintptr_t)(g_base + (i << PAGE_SHIFT))) / pg->size;
+    return s < pg->nslots && MARK_BIT(pg, s);
+}
+static void collect(void) {
     if (!g_base) return;
+    j_monitors_lock();
+    j_threads_stop_world();
     scan_stack();
     scan_globals();
     consider((uintptr_t)J_EXC);
+    j_threads_scan(scan_range, consider_root);
     drain();
+    j_monitors_prune(is_marked);
     size_t before = g_used;
     sweep();
+    j_threads_start_world();
+    j_monitors_unlock();
     g_since = 0;
     g_threshold = g_used > (64u << 20) ? g_used : (64u << 20);
     if (g_stats < 0) g_stats = getenv("JVMRECOMP_STATS") != NULL;
     if (g_stats) fprintf(stderr, "jvmrecomp: gc %zu MB -> %zu MB\n", before >> 20, g_used >> 20);
 }
+void j_gc(void) { heap_lock(); collect(); heap_unlock(); }
 
 size_t j_heap_used(void) { return g_used; }
 unsigned char *j_arena_base(void) { return g_base; }

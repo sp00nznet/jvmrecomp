@@ -28,6 +28,7 @@ extern declarations and weak fallbacks.
 from __future__ import annotations
 
 import classfile
+from classfile import ACC_SYNCHRONIZED, ACC_VOLATILE
 import mangle
 import opcodes
 from layout import (Program, comp_ctype, type_tag, parse_method_descriptor)
@@ -465,7 +466,89 @@ class _MethodGen:
         # st0_a may have been added by the chains after the declarations
         if self.chains and not any(l.startswith("    jref st0_a ") for l in out):
             out.insert(1, "    jref st0_a = 0;")
+        if ml.access & ACC_SYNCHRONIZED:
+            return self._synchronized(out)
         return "\n".join(out)
+
+    def _synchronized(self, out):
+        """ACC_SYNCHRONIZED: the method's body becomes a static function and
+        the method a wrapper that holds the monitor of `this` (or of the
+        class object) around it, released on return and on a throw."""
+        ml = self.ml
+        body = ml.cfn + "__sync"
+        out[0] = "static " + ml.c_signature(body) + " {"
+        args = ([] if ml.is_static else ["this_"]) + ["a%d" % i for i in range(len(ml.params))]
+        if ml.is_static:
+            self.cg.note_class(ml.owner)
+            lock = "j_class_object(&%s)" % mangle.class_descriptor(ml.owner)
+        else:
+            lock = "this_"
+        call = "%s(%s)" % (body, ", ".join(args))
+        w = [ml.c_signature() + " {",
+             "    jref _lk = %s;" % lock,
+             "    j_monitor_enter(_lk);"]
+        if self.ret_c == "void":
+            w += ["    %s;" % call, "    j_monitor_exit(_lk);", "}"]
+        else:
+            w += ["    %s _r = %s;" % (self.ret_c, call), "    j_monitor_exit(_lk);",
+                  "    return _r;", "}"]
+        return "\n".join(out) + "\n" + "\n".join(w)
+
+    def _inherited_default(self, iface, mname, desc):
+        """The default method iface inherits from its lifted superinterfaces:
+        the most specific one (one in a subinterface of another wins)."""
+        found, seen, work = [], set(), list(self.prog.classes[iface].cf.interfaces)
+        while work:
+            c = work.pop(0)
+            if c in seen or not self.prog.is_own(c):
+                continue
+            seen.add(c)
+            ml = self.prog.method_layout(c, mname, desc)
+            if ml is not None and ml.code is not None:
+                found.append(ml)
+                continue                 # its own method hides its supers'
+            work.extend(self.prog.classes[c].cf.interfaces)
+        for ml in found:
+            if not any(o is not ml and self._extends(o.owner, ml.owner) for o in found):
+                return ml
+        return None
+
+    def _extends(self, sub, sup):
+        work, seen = [sub], set()
+        while work:
+            c = work.pop()
+            if c in seen or not self.prog.is_own(c):
+                continue
+            seen.add(c)
+            if c != sub and c == sup:
+                return True
+            work.extend(self.prog.classes[c].cf.interfaces)
+        return False
+
+    def _constant_value(self, owner, fname, desc):
+        """C for a lifted static final field's ConstantValue, or None."""
+        cl = self.prog.classes.get(owner)
+        if not cl:
+            return None
+        for f in cl.cf.fields:
+            if f.name == fname and f.descriptor == desc and f.constant_value and f.is_static:
+                kind, val = cl.cf.constant_pool.ldc_value(f.constant_value)
+                if kind == "int":
+                    return _cint(val)
+                if kind == "long":
+                    return _clong(val)
+                if kind == "float":
+                    return c_float(val)
+                if kind == "double":
+                    return c_double(val)
+                if kind == "String":
+                    return "j_strlit(%s)" % _cstr(val)
+        return None
+
+    def _volatile_static(self, owner, fname, desc):
+        cl = self.prog.classes.get(owner)
+        return bool(cl and any(f.name == fname and f.desc == desc and f.access & ACC_VOLATILE
+                               for f in cl.static_fields))
 
     def _clinit_guard(self, owner):
         """`j_clinit_<owner>();` before an active use of a lifted class that
@@ -622,8 +705,15 @@ class _MethodGen:
             g, _own = self.prog.static_field_member(owner, fname, desc)
             owner = self.prog.static_owner(owner, fname, desc)
             self.cg.note_static(owner, fname, desc, _storage_ctype(desc))
+            const = self._constant_value(owner, fname, desc)
+            if const is not None:
+                # a ConstantValue field (JVMS 5.5 sets it before <clinit>):
+                # the constant itself, as javac inlines it in its own unit
+                emit("%s = %s;" % (S(h, type_tag(desc)), const)); return
             guard = self._clinit_guard(owner)
             if guard: emit(guard)
+            if self._volatile_static(owner, fname, desc):
+                g = "J_VOLS(%s, %s)" % (_storage_ctype(desc), g)
             emit("%s = %s;" % (S(h, type_tag(desc)), g)); return
         if name == "putstatic":
             owner, fname, desc = self.cp.ref(operands[0])
@@ -632,6 +722,9 @@ class _MethodGen:
             self.cg.note_static(owner, fname, desc, _storage_ctype(desc))
             guard = self._clinit_guard(owner)
             if guard: emit(guard)
+            if self._volatile_static(owner, fname, desc):
+                emit("J_VOLS(%s, %s) = %s; J_FENCE();" % (_storage_ctype(desc), g,
+                                                         S(h - 1, type_tag(desc)))); return
             emit("%s = %s;" % (g, S(h - 1, type_tag(desc)))); return
         # ponytail: no implicit NullPointerException on field access (a null
         # receiver faults); add a check here when a program catches one.
@@ -649,11 +742,17 @@ class _MethodGen:
         if name == "getfield":
             owner, fname, desc = self.cp.ref(operands[0])
             fl = self.prog.resolve_instance_field(owner, fname, desc)
+            if fl.access & ACC_VOLATILE:
+                emit("%s = J_VOL(%s, %s, %s);" % (S(h - 1, type_tag(desc)), fl.c_storage,
+                                                 S(h - 1, "a"), fl.off_expr)); return
             emit("%s = %s(%s, %s);" % (S(h - 1, type_tag(desc)), fl.access_macro,
                                        S(h - 1, "a"), fl.off_expr)); return
         if name == "putfield":
             owner, fname, desc = self.cp.ref(operands[0])
             fl = self.prog.resolve_instance_field(owner, fname, desc)
+            if fl.access & ACC_VOLATILE:
+                emit("J_VOL(%s, %s, %s) = %s; J_FENCE();" % (fl.c_storage, S(h - 2, "a"),
+                     fl.off_expr, S(h - 1, type_tag(desc)))); return
             emit("%s(%s, %s) = %s;" % (fl.access_macro, S(h - 2, "a"), fl.off_expr,
                                        S(h - 1, type_tag(desc)))); return
 
@@ -711,7 +810,8 @@ class _MethodGen:
         if name == "athrow":
             emit("j_throw(%s); goto %s;" % (S(h - 1, "a"), self.handler())); return
         if name in ("monitorenter", "monitorexit"):
-            emit("(void)%s; /* %s: single-threaded, no-op */" % (S(h - 1, "a"), name)); return
+            emit("j_%s(%s); %s" % (name.replace("monitor", "monitor_"), S(h - 1, "a"),
+                                    self.check())); return
 
         # stack manipulation
         if name in ("pop", "pop2", "dup", "dup_x1", "dup_x2", "dup2",
@@ -773,6 +873,11 @@ class _MethodGen:
             ml = self.prog.resolve_method(owner, mname, desc)
             if ml is not None and ml.code is not None:
                 return pre, "%s(%s)" % (ml.cfn, allargs)
+            if self.prog.is_own(owner) and self.prog.classes[owner].is_interface:
+                # I.super.m() where I inherits the default m from a superinterface
+                ml = self._inherited_default(owner, mname, desc)
+                if ml is not None:
+                    return pre, "%s(%s)" % (ml.cfn, allargs)
             # super.m() reaching a runtime class: call it there by name; if
             # the runtime defines it on a superclass instead, the weak
             # fallback looks it up from that class (_weak.c)
@@ -801,8 +906,43 @@ class _MethodGen:
             return pre, "((%s)_f)(%s)" % (cast, allargs)
         raise TranslationError("call kind %s" % kind)
 
+    def _gen_varhandle(self, mname, desc, h):
+        """A VarHandle access (signature-polymorphic): the address from the
+        handle and its coordinates, then a typed helper (varhandle.c).
+        False if this isn't an access method we lower."""
+        params, ret = parse_method_descriptor(desc)
+        for names, nvals, op in _VH_MODES:
+            if mname in names:
+                break
+        else:
+            return False
+        vtype = ret if nvals == 0 else params[-1]
+        coords = params[:len(params) - nvals]
+        shape = {(): 0, ("L",): 1, ("L", "I"): 2}.get(
+            tuple("L" if c[0] in "L[" else c for c in coords), -1)
+        if shape < 0:
+            return False
+        k = "L" if vtype[0] in "L[" else vtype
+        base = h - len(params) - 1
+        vh = self.sv(base, "a")
+        cs = [self.sv(base + 1 + i, type_tag(c)) for i, c in enumerate(coords)]
+        vals = [self.sv(base + 1 + len(coords) + i, type_tag(p))
+                for i, p in enumerate(params[len(coords):])]
+        c0 = cs[0] if cs else "0"
+        c1 = cs[1] if len(cs) > 1 else "0"
+        call = "j_vh_%s_%s(_p%s)" % (op, k, "".join(", " + v for v in vals))
+        if vtype == "V":             # a get whose result is dropped: the checks only
+            call = "(void)_p"
+        lhs = "" if ret == "V" else "%s = " % self.sv(base, type_tag(ret))
+        self.emit("{ void *_p = j_vh_addr(%s, %s, %s, %d); if (!_p) goto %s; %s%s; }"
+                  % (vh, c0, c1, shape, self.handler(), lhs, call))
+        return True
+
     def _gen_invoke(self, name, operands, h):
         owner, mname, desc = self.cp.ref(operands[0])
+        if (name == "invokevirtual" and owner == "java/lang/invoke/VarHandle"
+                and self._gen_varhandle(mname, desc, h)):
+            return
         params, ret = parse_method_descriptor(desc)
         is_static = (name == "invokestatic")
         npop = len(params) + (0 if is_static else 1)
@@ -892,6 +1032,21 @@ class _MethodGen:
 
 
 # ---- small helpers ---------------------------------------------------------
+# VarHandle access methods: (names, how many value arguments, helper op)
+_VH_MODES = [
+    ({"get", "getVolatile", "getAcquire", "getOpaque"}, 0, "get"),
+    ({"set", "setVolatile", "setRelease", "setOpaque"}, 1, "set"),
+    ({"compareAndSet", "weakCompareAndSet", "weakCompareAndSetPlain",
+      "weakCompareAndSetAcquire", "weakCompareAndSetRelease"}, 2, "cas"),
+    ({"compareAndExchange", "compareAndExchangeAcquire", "compareAndExchangeRelease"}, 2, "cax"),
+    ({"getAndSet", "getAndSetAcquire", "getAndSetRelease"}, 1, "gas"),
+    ({"getAndAdd", "getAndAddAcquire", "getAndAddRelease"}, 1, "gaa"),
+    ({"getAndBitwiseOr", "getAndBitwiseOrAcquire", "getAndBitwiseOrRelease"}, 1, "gor"),
+    ({"getAndBitwiseAnd", "getAndBitwiseAndAcquire", "getAndBitwiseAndRelease"}, 1, "gand"),
+    ({"getAndBitwiseXor", "getAndBitwiseXorAcquire", "getAndBitwiseXorRelease"}, 1, "gxor"),
+]
+
+
 def _ctype_for_tag(tag: str) -> str:
     return {"i": "jint", "l": "jlong", "f": "jfloat", "d": "jdouble", "a": "jref"}[tag]
 

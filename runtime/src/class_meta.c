@@ -61,10 +61,22 @@ D(m_java_lang_Boolean__booleanValue____Z)
 D(m_java_lang_Character__charValue____C)
 D(m_java_lang_Runtime__freeMemory____J)
 D(m_java_lang_Runtime__totalMemory____J)
+D(m_java_lang_Runtime__addShutdownHook__Ljava_lang_Thread__V)
+D(m_java_lang_Runtime__removeShutdownHook__Ljava_lang_Thread__Z)
+D(m_java_lang_Runtime__availableProcessors____I)
+D(m_java_lang_Runtime__maxMemory____J)
+D(m_java_lang_Runtime__gc____V)
+D(m_java_lang_Runtime__exit__I__V)
+D(m_java_lang_Runtime__halt__I__V)
 D(m_java_lang_Thread__start____V)
 D(m_java_lang_Thread__run____V)
 D(m_java_lang_Thread__setPriority__I__V)
 D(m_java_lang_Thread__join____V)
+D(m_java_lang_Thread__join__J__V)
+D(m_java_lang_Thread__getPriority____I)
+D(m_java_lang_Thread__setUncaughtExceptionHandler__Ljava_lang_Thread_UncaughtExceptionHandler__V)
+D(m_java_lang_Thread__getUncaughtExceptionHandler____Ljava_lang_Thread_UncaughtExceptionHandler)
+D(m_java_lang_Object__wait__JI__V)
 D(m_java_util_Random__nextInt____I)
 D(m_java_util_Vector__addElement__Ljava_lang_Object__V)
 D(m_java_util_Vector__elementAt__I__Ljava_lang_Object)
@@ -164,6 +176,28 @@ D(m_java_lang_String__toUpperCase__Ljava_util_Locale__Ljava_lang_String)
 D(m_java_io_PrintStream__write__I__V)
 D(m_java_io_PrintStream__write__aBII__V)
 D(m_java_io_PrintStream__close____V)
+D(m_java_lang_Class__getDeclaredMethods____aLjava_lang_reflect_Method)
+D(m_java_lang_Class__getMethods____aLjava_lang_reflect_Method)
+D(m_java_lang_Class__getDeclaredConstructors____aLjava_lang_reflect_Constructor)
+D(m_java_lang_Class__getConstructors____aLjava_lang_reflect_Constructor)
+D(m_java_lang_Class__getDeclaredMethod__Ljava_lang_StringaLjava_lang_Class__Ljava_lang_reflect_Method)
+D(m_java_lang_Class__getMethod__Ljava_lang_StringaLjava_lang_Class__Ljava_lang_reflect_Method)
+D(m_java_lang_Class__getDeclaredConstructor__aLjava_lang_Class__Ljava_lang_reflect_Constructor)
+D(m_java_lang_Class__getConstructor__aLjava_lang_Class__Ljava_lang_reflect_Constructor)
+D(m_java_lang_Class__getDeclaredFields____aLjava_lang_reflect_Field)
+D(m_java_lang_Class__getFields____aLjava_lang_reflect_Field)
+D(m_java_lang_Class__getDeclaredField__Ljava_lang_String__Ljava_lang_reflect_Field)
+D(m_java_lang_Class__getField__Ljava_lang_String__Ljava_lang_reflect_Field)
+D(m_java_lang_Class__newInstance____Ljava_lang_Object)
+D(m_java_lang_Class__getEnumConstants____aLjava_lang_Object)
+D(m_java_lang_Class__isEnum____Z)
+D(m_java_lang_Class__getModifiers____I)
+D(m_java_lang_Class__isPrimitive____Z)
+D(m_java_lang_Class__isAnnotationPresent__Ljava_lang_Class__Z)
+D(m_java_lang_Class__getAnnotation__Ljava_lang_Class__Ljava_lang_annotation_Annotation)
+D(j_box_compare)
+D(m_java_lang_Class__getPackage____Ljava_lang_Package)
+D(m_java_lang_Class__getPackageName____Ljava_lang_String)
 #undef D
 
 #define M(n, d, f) { n, d, (void *)&f }
@@ -184,6 +218,7 @@ static const jmethod T_Object[] = {
     M("clone", "()Ljava/lang/Object;", m_java_lang_Object__clone____Ljava_lang_Object),
     M("wait", "()V", m_java_lang_Object__wait____V),
     M("wait", "(J)V", m_java_lang_Object__wait__J__V),
+    M("wait", "(JI)V", m_java_lang_Object__wait__JI__V),
     M("notify", "()V", m_java_lang_Object__notify____V),
     M("notifyAll", "()V", m_java_lang_Object__notifyAll____V),
 };
@@ -200,6 +235,27 @@ IFACE(CLASS_java_io_Serializable, "java/io/Serializable");
 /* ===== java.lang.Class ===================================================== */
 static const jmethod T_Class[] = {
     M("getSuperclass", "()Ljava/lang/Class;", m_java_lang_Class__getSuperclass____Ljava_lang_Class),
+    M("getPackage", "()Ljava/lang/Package;", m_java_lang_Class__getPackage____Ljava_lang_Package),
+    M("getPackageName", "()Ljava/lang/String;", m_java_lang_Class__getPackageName____Ljava_lang_String),
+    M("getDeclaredMethods", "()[Ljava/lang/reflect/Method;", m_java_lang_Class__getDeclaredMethods____aLjava_lang_reflect_Method),
+    M("getMethods", "()[Ljava/lang/reflect/Method;", m_java_lang_Class__getMethods____aLjava_lang_reflect_Method),
+    M("getDeclaredConstructors", "()[Ljava/lang/reflect/Constructor;", m_java_lang_Class__getDeclaredConstructors____aLjava_lang_reflect_Constructor),
+    M("getConstructors", "()[Ljava/lang/reflect/Constructor;", m_java_lang_Class__getConstructors____aLjava_lang_reflect_Constructor),
+    M("getDeclaredMethod", "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;", m_java_lang_Class__getDeclaredMethod__Ljava_lang_StringaLjava_lang_Class__Ljava_lang_reflect_Method),
+    M("getMethod", "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;", m_java_lang_Class__getMethod__Ljava_lang_StringaLjava_lang_Class__Ljava_lang_reflect_Method),
+    M("getDeclaredConstructor", "([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;", m_java_lang_Class__getDeclaredConstructor__aLjava_lang_Class__Ljava_lang_reflect_Constructor),
+    M("getConstructor", "([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;", m_java_lang_Class__getConstructor__aLjava_lang_Class__Ljava_lang_reflect_Constructor),
+    M("getDeclaredFields", "()[Ljava/lang/reflect/Field;", m_java_lang_Class__getDeclaredFields____aLjava_lang_reflect_Field),
+    M("getFields", "()[Ljava/lang/reflect/Field;", m_java_lang_Class__getFields____aLjava_lang_reflect_Field),
+    M("getDeclaredField", "(Ljava/lang/String;)Ljava/lang/reflect/Field;", m_java_lang_Class__getDeclaredField__Ljava_lang_String__Ljava_lang_reflect_Field),
+    M("getField", "(Ljava/lang/String;)Ljava/lang/reflect/Field;", m_java_lang_Class__getField__Ljava_lang_String__Ljava_lang_reflect_Field),
+    M("newInstance", "()Ljava/lang/Object;", m_java_lang_Class__newInstance____Ljava_lang_Object),
+    M("getEnumConstants", "()[Ljava/lang/Object;", m_java_lang_Class__getEnumConstants____aLjava_lang_Object),
+    M("isEnum", "()Z", m_java_lang_Class__isEnum____Z),
+    M("getModifiers", "()I", m_java_lang_Class__getModifiers____I),
+    M("isPrimitive", "()Z", m_java_lang_Class__isPrimitive____Z),
+    M("isAnnotationPresent", "(Ljava/lang/Class;)Z", m_java_lang_Class__isAnnotationPresent__Ljava_lang_Class__Z),
+    M("getAnnotation", "(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;", m_java_lang_Class__getAnnotation__Ljava_lang_Class__Ljava_lang_annotation_Annotation),
     M("getInterfaces", "()[Ljava/lang/Class;", m_java_lang_Class__getInterfaces____aLjava_lang_Class),
     M("getComponentType", "()Ljava/lang/Class;", m_java_lang_Class__getComponentType____Ljava_lang_Class),
     M("isArray", "()Z", m_java_lang_Class__isArray____Z),
@@ -335,6 +391,10 @@ static const jmethod T_Box[] = {
     M("toString", "()Ljava/lang/String;", m_java_lang_Number__toString____Ljava_lang_String),    M("isNaN", "()Z", m_java_lang_Double__isNaN____Z),
     M("isInfinite", "()Z", m_java_lang_Double__isInfinite____Z),
     M("compareTo", "(Ljava/lang/Double;)I", m_java_lang_Double__compareTo__Ljava_lang_Double__I),
+    M("compareTo", "(Ljava/lang/Integer;)I", j_box_compare), M("compareTo", "(Ljava/lang/Long;)I", j_box_compare),
+    M("compareTo", "(Ljava/lang/Float;)I", j_box_compare), M("compareTo", "(Ljava/lang/Boolean;)I", j_box_compare),
+    M("compareTo", "(Ljava/lang/Character;)I", j_box_compare), M("compareTo", "(Ljava/lang/Short;)I", j_box_compare),
+    M("compareTo", "(Ljava/lang/Byte;)I", j_box_compare), M("compareTo", "(Ljava/lang/Object;)I", j_box_compare),
 };
 CLASS0(CLASS_java_lang_Number, "java/lang/Number", &CLASS_java_lang_Object, sizeof(jobject));
 CLASS(CLASS_java_lang_Integer, "java/lang/Integer", &CLASS_java_lang_Number, sizeof(BoxObj), T_Box);
@@ -350,6 +410,13 @@ CLASS(CLASS_java_lang_Character, "java/lang/Character", &CLASS_java_lang_Object,
 static const jmethod T_Runtime[] = {
     M("freeMemory", "()J", m_java_lang_Runtime__freeMemory____J),
     M("totalMemory", "()J", m_java_lang_Runtime__totalMemory____J),
+    M("addShutdownHook", "(Ljava/lang/Thread;)V", m_java_lang_Runtime__addShutdownHook__Ljava_lang_Thread__V),
+    M("removeShutdownHook", "(Ljava/lang/Thread;)Z", m_java_lang_Runtime__removeShutdownHook__Ljava_lang_Thread__Z),
+    M("availableProcessors", "()I", m_java_lang_Runtime__availableProcessors____I),
+    M("maxMemory", "()J", m_java_lang_Runtime__maxMemory____J),
+    M("gc", "()V", m_java_lang_Runtime__gc____V),
+    M("exit", "(I)V", m_java_lang_Runtime__exit__I__V),
+    M("halt", "(I)V", m_java_lang_Runtime__halt__I__V),
 };
 CLASS(CLASS_java_lang_Runtime, "java/lang/Runtime", &CLASS_java_lang_Object, sizeof(jobject), T_Runtime);
 
@@ -368,6 +435,10 @@ static const jmethod T_Thread[] = {
     M("run", "()V", m_java_lang_Thread__run____V),
     M("setPriority", "(I)V", m_java_lang_Thread__setPriority__I__V),
     M("join", "()V", m_java_lang_Thread__join____V),
+    M("join", "(J)V", m_java_lang_Thread__join__J__V),
+    M("getPriority", "()I", m_java_lang_Thread__getPriority____I),
+    M("setUncaughtExceptionHandler", "(Ljava/lang/Thread$UncaughtExceptionHandler;)V", m_java_lang_Thread__setUncaughtExceptionHandler__Ljava_lang_Thread_UncaughtExceptionHandler__V),
+    M("getUncaughtExceptionHandler", "()Ljava/lang/Thread$UncaughtExceptionHandler;", m_java_lang_Thread__getUncaughtExceptionHandler____Ljava_lang_Thread_UncaughtExceptionHandler),
 };
 CLASS(CLASS_java_lang_Thread, "java/lang/Thread", &CLASS_java_lang_Object, sizeof(ThreadObj), T_Thread);
 
@@ -464,6 +535,8 @@ EXC(CLASS_java_lang_NegativeArraySizeException, "java/lang/NegativeArraySizeExce
 EXC(CLASS_java_lang_ArrayStoreException, "java/lang/ArrayStoreException", &CLASS_java_lang_RuntimeException);
 EXC(CLASS_java_lang_SecurityException, "java/lang/SecurityException", &CLASS_java_lang_RuntimeException);
 EXC(CLASS_java_lang_MatchException, "java/lang/MatchException", &CLASS_java_lang_RuntimeException);
+EXC(CLASS_java_lang_IllegalMonitorStateException, "java/lang/IllegalMonitorStateException", &CLASS_java_lang_RuntimeException);
+EXC(CLASS_java_lang_IllegalThreadStateException, "java/lang/IllegalThreadStateException", &CLASS_java_lang_IllegalArgumentException);
 EXC(CLASS_java_lang_InterruptedException, "java/lang/InterruptedException", &CLASS_java_lang_Exception);
 EXC(CLASS_java_lang_CloneNotSupportedException, "java/lang/CloneNotSupportedException", &CLASS_java_lang_Exception);
 EXC(CLASS_java_io_IOException, "java/io/IOException", &CLASS_java_lang_Exception);
@@ -472,6 +545,7 @@ EXC(CLASS_java_lang_OutOfMemoryError, "java/lang/OutOfMemoryError", &CLASS_java_
 EXC(CLASS_java_lang_AssertionError, "java/lang/AssertionError", &CLASS_java_lang_Error);
 EXC(CLASS_java_lang_LinkageError, "java/lang/LinkageError", &CLASS_java_lang_Error);
 EXC(CLASS_java_lang_IncompatibleClassChangeError, "java/lang/IncompatibleClassChangeError", &CLASS_java_lang_LinkageError);
+EXC(CLASS_java_lang_UnsatisfiedLinkError, "java/lang/UnsatisfiedLinkError", &CLASS_java_lang_LinkageError);
 EXC(CLASS_java_lang_NoSuchFieldError, "java/lang/NoSuchFieldError", &CLASS_java_lang_IncompatibleClassChangeError);
 EXC(CLASS_java_lang_AbstractMethodError, "java/lang/AbstractMethodError", &CLASS_java_lang_IncompatibleClassChangeError);
 EXC(CLASS_java_lang_ExceptionInInitializerError, "java/lang/ExceptionInInitializerError", &CLASS_java_lang_LinkageError);

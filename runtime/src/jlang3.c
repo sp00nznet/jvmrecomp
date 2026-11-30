@@ -67,18 +67,7 @@ static void print_to(jref t, jref stream) {
 void m_java_lang_Throwable__printStackTrace__Ljava_io_PrintStream__V(jref t, jref ps) { print_to(t, ps); }
 void m_java_lang_Throwable__printStackTrace__Ljava_io_PrintWriter__V(jref t, jref pw) { print_to(t, pw); }
 
-jref m_java_lang_Thread__getName____Ljava_lang_String(jref t) { (void)t; return j_strlit("main"); }
-jref m_java_lang_Thread__getStackTrace____aLjava_lang_StackTraceElement(jref t) {
-    (void)t; return j_anewarray(0, 0);
-}
-jint m_java_lang_Thread__isInterrupted____Z(jref t) { (void)t; return 0; }
-void m_java_lang_Thread__interrupt____V(jref t) { (void)t; }
-jint m_java_lang_Thread__isDaemon____Z(jref t) { (void)t; return 0; }
-void m_java_lang_Thread__setDaemon__Z__V(jref t, jint d) { (void)t; (void)d; }
-void m_java_lang_Thread__setName__Ljava_lang_String__V(jref t, jref n) { (void)t; (void)n; }
-jint m_java_lang_Thread__isAlive____Z(jref t) { (void)t; return 0; }
-jlong m_java_lang_Thread__getId____J(jref t) { (void)t; return 1; }
-jlong m_java_lang_Thread__threadId____J(jref t) { (void)t; return 1; }
+/* Thread: threads.c */
 
 /* ---- Class ------------------------------------------------------------------ */
 jref m_java_lang_Class__getSuperclass____Ljava_lang_Class(jref t) {

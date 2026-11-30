@@ -63,6 +63,50 @@ All notable changes to this project are documented here. The format follows
   (throw tracing) and `JVMRECOMP_STATS` (heap and GC).
 - tests/: `GcStress` (3 million objects); the corpus is 7/7.
 
+- Real threads (#1): `threads.c` runs each started `java.lang.Thread` on
+  an OS thread (Win32 or pthreads) with `synchronized` (methods and
+  monitorenter/exit), wait/notify/notifyAll, interrupts, join, sleep,
+  daemon threads, uncaught-exception handlers and thread names; volatile
+  fields read and written through `J_VOL`/`J_VOLS` with a fence after each
+  store; thread-safe `<clinit>` (JVMS 5.5). The collector takes a heap lock
+  and stops the other threads by suspension (no safepoint polls), scanning
+  their stacks, registers and pending exceptions; it calls no malloc or
+  free while they are stopped. The runtime's caches (interned strings,
+  Class objects, array classes, itables) take a runtime lock. The generated
+  `main()` waits for non-daemon threads. Hosts that set `j_on_idle` keep
+  the run-inline model (`j_thread_mode`), so doomrpg's games are unchanged.
+- The classlib's atomics, field updaters, ReentrantLock, ConcurrentHashMap,
+  ConcurrentLinkedQueue and CopyOnWriteArrayList are thread-safe (#1);
+  java.util.logging.Level, File.pathSeparator and Collections.EMPTY_* added.
+- Reflection (#1): the lifter emits `_reflect.c` (every lifted class by
+  name with its flags, `<clinit>`, methods and constructors, each with a
+  shared invoker) and field access flags in `_fields.c`; `reflect2.c` adds
+  `Class.forName` on the closed world, `getDeclared*`/`get*` for methods,
+  fields and constructors, `Method.invoke`, `Constructor.newInstance`,
+  `Class.newInstance`, `Field` get/set, `getEnumConstants`, `isEnum`,
+  `getModifiers`, and the reflective exceptions.
+- VarHandles (#1): the lifter lowers VarHandle's signature-polymorphic
+  access methods to `j_vh_addr` plus a typed helper (`varhandle.c`);
+  `MethodHandles.lookup()`, `findVarHandle`, `findStaticVarHandle`,
+  `arrayElementVarHandle`, the fences.
+- For the Project Zomboid server's startup (#1): `java.util.Locale`
+  (`locale.c`); `Runtime` shutdown hooks, `availableProcessors`,
+  `maxMemory`; `System.setOut/setErr`, properties with `setProperty` and the
+  standard keys, `loadLibrary`/`load` logged (no JNI yet) (`system.c`);
+  `PrintStream` on a file; `Class.getPackage`; Math/Integer/Long/Float/
+  Boolean/Character helpers and `compareTo` on every box (`lang4.c`); the
+  classlib's `File` gains mkdirs, delete, rename, listings and times, and
+  `FileOutputStream`, `FileWriter`, `FileReader`, `RandomAccessFile`,
+  `ThreadLocal`, `SimpleDateFormat` are new (natives in `fileio.c`).
+- Lifter fixes (#1): a `getstatic` of a lifted `ConstantValue` field reads
+  the constant (it was zero/null: `File.separator` across units); a lifted
+  class's native method with no implementation throws
+  `UnsatisfiedLinkError` (a weak stub in `_weak.c`) instead of failing to
+  link; `I.super.m()` where `I` inherits the default `m` from a
+  superinterface.
+- tests/: `Threads`, `Concurrent` (with the classlib), `Reflect` and
+  `VarHandles`; `Defaults` gains the inherited-default super call.
+
 ### Fixed
 - From doomrpgrecomp's history: a Doom II RPG load crash in the runtime,
   with more robust crash logging.

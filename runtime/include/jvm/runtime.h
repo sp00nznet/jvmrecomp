@@ -110,6 +110,51 @@ void   j_gc(void);                          /* collect now */
 size_t j_heap_used(void);                   /* bytes in live objects (after the last GC) */
 void   j_gc_set_stack_base(void *top);      /* override the stack top the GC scans from */
 
+/* ---- threads (threads.c) --------------------------------------------------- */
+/* Thread.start: J_THREADS_REAL runs OS threads; J_THREADS_INLINE runs run()
+ * inline on start() (a cooperative single-threaded host); J_THREADS_AUTO
+ * (the default) is inline when the host set j_on_idle, else real */
+enum { J_THREADS_AUTO = 0, J_THREADS_REAL = 1, J_THREADS_INLINE = 2 };
+extern int j_thread_mode;
+void   j_threads_init(void);                /* registers the main thread (j_runtime_init) */
+void   j_threads_wait_nondaemon(void);      /* after main(): until the non-daemon threads end */
+char  *j_thread_name_cstr(void);            /* the current thread's name, malloc'd */
+void   j_rt_lock(void);                     /* the runtime's caches: recursive */
+void   j_rt_unlock(void);
+/* the collector's side */
+void  *j_thread_stack_hi(void);
+void   j_threads_stop_world(void);
+void   j_threads_scan(void (*range)(const void *lo, const void *hi), void (*word)(uintptr_t));
+void   j_threads_start_world(void);
+void   j_monitors_lock(void);
+void   j_monitors_prune(int (*live)(const void *));
+void   j_monitors_unlock(void);
+extern const jclass CLASS_java_lang_InterruptedException, CLASS_java_lang_IllegalMonitorStateException,
+    CLASS_java_lang_IllegalThreadStateException;
+
+/* ---- reflection metadata (generated _fields.c, _reflect.c; reflect.c) ------- */
+typedef struct { const jclass *cls; const char *name, *desc; uint32_t off; void *addr; uint32_t access; } jfield_info;
+typedef struct {
+    const char *name, *desc;
+    uint32_t    access;
+    void       *fn;                 /* NULL: abstract or native */
+    jref      (*invoke)(void *fn, jref recv, jref args);   /* args: Object[], unboxed per desc */
+} jrefl_method;
+typedef struct {
+    const char         *name;       /* internal name */
+    const jclass       *cls;
+    void              (*clinit)(void);
+    uint32_t            access;
+    const jrefl_method *methods;    /* declared methods and constructors */
+    uint32_t            nmethods;
+} jrefl_class;
+extern const jfield_info j_fields[];
+extern const jrefl_class j_refl_classes[];    /* sorted by name */
+extern const uint32_t j_refl_nclasses;
+const jrefl_class *j_refl_find(const char *internal_name);
+const jrefl_class *j_refl_of(const jclass *cls);
+const jfield_info *j_find_field(const jclass *cls, const char *name);
+
 /* ---- startup -------------------------------------------------------------- */
 void   j_runtime_init(void);                /* System.out/err; call before lifted code */
 jref   j_make_class_object(const jclass *target);   /* java.lang.Class */

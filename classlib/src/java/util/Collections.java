@@ -5,6 +5,9 @@ package java.util;
 public final class Collections {
     private Collections() {}
 
+    @SuppressWarnings("rawtypes") public static final List EMPTY_LIST = new ArrayList<>(0);
+    @SuppressWarnings("rawtypes") public static final Set EMPTY_SET = new HashSet<>();
+    @SuppressWarnings("rawtypes") public static final Map EMPTY_MAP = new HashMap<>();
     public static <T> List<T> emptyList() { return new ArrayList<>(0); }
     public static <K, V> Map<K, V> emptyMap() { return new HashMap<>(); }
     public static <T> Set<T> emptySet() { return new HashSet<>(); }

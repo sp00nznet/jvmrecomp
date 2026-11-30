@@ -13,6 +13,10 @@
 | `Switches` | `SwitchBootstraps.typeSwitch`/`enumSwitch` pattern switches with guards and `null`, classic string and enum switches |
 | `GcStress` | 3 million allocations with survivors across collections, checked intact |
 | `Defaults` | default methods, the most specific default winning, `I.super.m()`, private and static interface methods, itables |
+| `Threads` | synchronized methods (instance, static) and blocks from four threads, a Thread subclass, a wait/notify producer/consumer, a volatile flag, interrupting sleep and wait, timed wait and join, monitor misuse, one `<clinit>` from four racing threads, the collector with four allocating threads, an uncaught exception in a thread, daemon and non-daemon threads at exit |
+| `Concurrent` | the classlib's atomics (CAS loops too), ReentrantLock, ConcurrentHashMap and ConcurrentLinkedQueue under four threads (its first line says `uses classlib`, so it is lifted with `classlib/`) |
+| `VarHandles` | field, static-field and array-element VarHandles (lowered by the lifter): get/set, compareAndSet, compareAndExchange, getAndAdd, getAndSet, the bitwise forms, an index check, a CAS counter from four threads |
+| `Reflect` | `Class.forName` with `<clinit>`, declared methods, fields and constructors, `Method.invoke` (instance, static, inherited, virtual, boxing, a throw wrapped in InvocationTargetException), `Field` get/set (private, static), `Constructor.newInstance`, `Class.newInstance`, `ClassNotFoundException`, `getEnumConstants`, `Array.newInstance` |
 
 `tests/run.sh` compiles each with a stock `javac`, runs it on a reference
 JVM for the expected output, lifts it with `jrecomp translate --main`,
