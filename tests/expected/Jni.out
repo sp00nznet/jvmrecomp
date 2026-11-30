@@ -8,3 +8,4 @@ caught from C
 registered 36
 class java.lang.String Jni
 array 4 33
+missing: UnsatisfiedLinkError
