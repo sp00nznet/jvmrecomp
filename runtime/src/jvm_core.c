@@ -20,6 +20,7 @@ jref (*j_on_resource)(const char *name);
 jref (*j_on_property)(const char *key);
 
 void j_fatal(const char *msg) {
+    fflush(stdout);
     fprintf(stderr, "jvmrecomp: %s\n", msg);
     fflush(stderr);
     if (j_on_fatal) j_on_fatal(msg);
@@ -253,9 +254,32 @@ jref j_newarray(uint8_t atype, jint len) {
     return (jref)a;
 }
 
+/* the array class of an element class, made on first use: "[L<name>;" (or
+ * "[" + the element's name when it is an array) with its component type */
+struct arrcls { const jclass *elem; jclass cls; struct arrcls *next; };
+static struct arrcls *g_arrcls;
+const jclass *j_array_class_of(const jclass *elem) {
+    if (!elem || elem == &CLASS_java_lang_Object) return &CLASS_array_ref;
+    for (struct arrcls *a = g_arrcls; a; a = a->next) if (a->elem == elem) return &a->cls;
+    struct arrcls *a = (struct arrcls *)calloc(1, sizeof *a);
+    size_t n = strlen(elem->name) + 4;
+    char *nm = (char *)malloc(n);
+    if (elem->name[0] == '[') snprintf(nm, n, "[%s", elem->name);
+    else snprintf(nm, n, "[L%s;", elem->name);
+    a->elem = elem;
+    a->cls.name = nm;
+    a->cls.super = &CLASS_java_lang_Object;
+    a->cls.element = elem;
+    a->cls.prim = J_AT_REF;
+    a->next = g_arrcls;
+    g_arrcls = a;
+    return &a->cls;
+}
+
 jref j_anewarray(const jclass *elem, jint len) {
-    (void)elem;     /* ponytail: element class not tracked, see j_is_subclass */
-    return j_newarray(J_AT_REF, len);
+    jref a = j_newarray(J_AT_REF, len);
+    if (a) a->cls = j_array_class_of(elem);
+    return a;
 }
 
 static uint8_t atype_of_desc(const char *d) {
@@ -311,8 +335,26 @@ jfloat *j_farr(jref a, jint i)  { return (jfloat *)elem_ptr(a, i); }
 jdouble*j_darr(jref a, jint i)  { return (jdouble*)elem_ptr(a, i); }
 
 /* ---- exceptions ----------------------------------------------------------- */
+/* JVMRECOMP_TRACE=1: every throw prints its class and the C stack (glibc;
+ * link with -rdynamic to see the lifted method names) */
+#if defined(__GLIBC__)
+#include <execinfo.h>
+#endif
+static void trace_throw(jref ex) {
+    static int on = -1;
+    if (on < 0) on = getenv("JVMRECOMP_TRACE") != NULL;
+    if (!on) return;
+    fprintf(stderr, "jvmrecomp: throw %s\n", ex->cls->name);
+#if defined(__GLIBC__)
+    void *pcs[24];
+    int n = backtrace(pcs, 24);
+    backtrace_symbols_fd(pcs, n, 2);
+#endif
+}
+
 void j_throw(jref ex) {
     if (!ex) { j_throw_npe(); return; }
+    trace_throw(ex);
     J_EXC = ex;
 }
 

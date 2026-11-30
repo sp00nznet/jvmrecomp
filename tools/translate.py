@@ -107,6 +107,11 @@ class Codegen:
         if not self.prog.is_own(owner):
             self.ext_methods.add((owner, name, desc, is_static))
 
+    def missing(self, owner, name, desc, is_static):
+        """A lifted class lacks a method the code calls (a classlib written
+        only as used): it gets a weak fallback like a runtime method."""
+        self.ext_methods.add((owner, name, desc, is_static))
+
     def note_class(self, internal):
         if not self.prog.is_own(internal):
             self.ext_classes.add(internal)
@@ -630,6 +635,17 @@ class _MethodGen:
             emit("%s = %s;" % (g, S(h - 1, type_tag(desc)))); return
         # ponytail: no implicit NullPointerException on field access (a null
         # receiver faults); add a check here when a program catches one.
+        if name in ("getfield", "putfield"):
+            owner, fname, desc = self.cp.ref(operands[0])
+            try:
+                self.prog.resolve_instance_field(owner, fname, desc)
+            except KeyError:
+                # a field of a class that isn't lifted (outside --only): the
+                # program never gets here, or the runtime would own the class
+                what = _cstr("field %s.%s:%s of a class not lifted" % (owner, fname, desc))
+                if name == "getfield":
+                    emit("%s = 0; j_fatal(%s);" % (S(h - 1, type_tag(desc)), what)); return
+                emit("j_fatal(%s);" % what); return
         if name == "getfield":
             owner, fname, desc = self.cp.ref(operands[0])
             fl = self.prog.resolve_instance_field(owner, fname, desc)
@@ -738,6 +754,11 @@ class _MethodGen:
             self.cg.note_class(owner)
         pre = []
         if is_static:
+            ml = self.prog.resolve_method(owner, mname, desc)   # may be inherited
+            if ml is not None:
+                owner = ml.owner
+            elif self.prog.is_own(owner):
+                self.cg.missing(owner, mname, desc, True)
             guard = self._clinit_guard(owner)
             if guard:
                 pre.append(guard)
@@ -746,6 +767,8 @@ class _MethodGen:
         allargs = ", ".join([recv] + args)
         if kind == "invokespecial":
             if mname == "<init>":
+                if self.prog.is_own(owner) and self.prog.method_layout(owner, mname, desc) is None:
+                    self.cg.missing(owner, mname, desc, False)
                 return pre, "%s(%s)" % (mangle.method(owner, mname, desc), allargs)
             ml = self.prog.resolve_method(owner, mname, desc)
             if ml is not None and ml.code is not None:

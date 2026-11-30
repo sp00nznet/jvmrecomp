@@ -106,6 +106,15 @@ typedef struct ThreadObj {
 
 #define J_BASE_java_lang_Object     ((uint32_t)sizeof(jobject))
 #define J_BASE_java_lang_Thread     ((uint32_t)sizeof(ThreadObj))
+
+/* java.io.PrintStream: System.out/err write to stdout/stderr; one made with
+ * new PrintStream(OutputStream) (or a subclass) writes through `out` */
+typedef struct PrintStreamObj {
+    jobject hdr;
+    jint    to_stderr;
+    jref    out;
+} PrintStreamObj;
+#define J_BASE_java_io_PrintStream  ((uint32_t)sizeof(PrintStreamObj))
 #define J_BASE_java_lang_Record     ((uint32_t)sizeof(jobject))
 #define J_BASE_java_lang_Number     ((uint32_t)sizeof(jobject))
 #define J_BASE_java_lang_Enum       ((uint32_t)sizeof(EnumObj))
@@ -144,6 +153,7 @@ void  j_throw(jref ex);                          /* set pending (null -> NPE) */
 void  j_throw_class(const jclass *cls, const char *msg);
 jref  j_new_exception(const jclass *cls, const char *msg);
 void  j_throw_npe(void);
+void  j_fatal(const char *msg);                 /* print, abort */
 void  j_uncaught(void);                          /* report J_EXC at a thread's top; aborts */
 void  j_uncaught_report(void);                   /* same, without aborting (main returns 1) */
 

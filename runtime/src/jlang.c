@@ -16,6 +16,9 @@
 #include <stdio.h>
 #include <time.h>
 #include <math.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 jint m_java_lang_String__equals__Ljava_lang_Object__Z(jref this_, jref o);   /* strings.c */
 
@@ -23,7 +26,7 @@ jint m_java_lang_String__equals__Ljava_lang_Object__Z(jref this_, jref o);   /* 
 void m_java_lang_Object___init_____V(jref this_) { (void)this_; }
 
 jref m_java_lang_Object__getClass____Ljava_lang_Class(jref this_) {
-    return j_make_class_object(this_ ? this_->cls : 0);
+    return j_class_object(this_ ? this_->cls : 0);     /* one Class per class, so == works */
 }
 jint m_java_lang_Object__equals__Ljava_lang_Object__Z(jref this_, jref o) { return this_ == o; }
 /* identity hash: objects never move (no compacting GC), so the address works */
@@ -221,7 +224,8 @@ jint j_feq(jfloat a, jfloat b) { return fbits(a) == fbits(b); }
 jint j_deq(jdouble a, jdouble b) { return dbits(a) == dbits(b); }
 
 /* Number / box instance methods: one set serves every box class */
-jint    m_java_lang_Number__intValue____I(jref t)    { return (jint)j_unbox_J(t); }
+jlong   m_java_lang_Number__longValue____J(jref t);
+jint    m_java_lang_Number__intValue____I(jref t)    { return (jint)m_java_lang_Number__longValue____J(t); }
 jint    m_java_lang_Integer__intValue____I(jref t)   { return ((BoxObj *)t)->v.i; }
 jlong   m_java_lang_Long__longValue____J(jref t)     { return ((BoxObj *)t)->v.j; }
 jfloat  m_java_lang_Float__floatValue____F(jref t)   { return ((BoxObj *)t)->v.f; }
@@ -230,7 +234,13 @@ jint    m_java_lang_Boolean__booleanValue____Z(jref t) { return ((BoxObj *)t)->v
 jint    m_java_lang_Character__charValue____C(jref t)  { return ((BoxObj *)t)->v.i; }
 jint    m_java_lang_Short__shortValue____S(jref t)   { return ((BoxObj *)t)->v.i; }
 jint    m_java_lang_Byte__byteValue____B(jref t)     { return ((BoxObj *)t)->v.i; }
-jlong   m_java_lang_Number__longValue____J(jref t)   { return j_unbox_J(t); }
+jlong   m_java_lang_Number__longValue____J(jref t) {
+    switch (box_kind(t)) {      /* narrowing as in Double.longValue(): truncate, saturate */
+        case 2: return j_f2l(((BoxObj *)t)->v.f);
+        case 3: return j_d2l(((BoxObj *)t)->v.d);
+        default: return j_unbox_J(t);
+    }
+}
 jdouble m_java_lang_Number__doubleValue____D(jref t) { return j_unbox_D(t); }
 jfloat  m_java_lang_Number__floatValue____F(jref t)  { return j_unbox_F(t); }
 
@@ -370,12 +380,44 @@ jint m_java_lang_Math__round__F__I(jfloat a) { return j_f2i(floorf(a + 0.5f)); }
 jlong m_java_lang_Math__round__D__J(jdouble a) { return j_d2l(floor(a + 0.5)); }
 
 /* ===== System ============================================================== */
-typedef struct PrintStreamObj { jobject hdr; int to_stderr; } PrintStreamObj;
 jref S_java_lang_System__out__Ljava_io_PrintStream;
 jref S_java_lang_System__err__Ljava_io_PrintStream;
 
+/* static fields of runtime classes lifted code reads */
+jref S_java_lang_Boolean__TRUE__Ljava_lang_Boolean, S_java_lang_Boolean__FALSE__Ljava_lang_Boolean;
+jref S_java_lang_Boolean__TYPE__Ljava_lang_Class, S_java_lang_Byte__TYPE__Ljava_lang_Class,
+     S_java_lang_Character__TYPE__Ljava_lang_Class, S_java_lang_Short__TYPE__Ljava_lang_Class,
+     S_java_lang_Integer__TYPE__Ljava_lang_Class, S_java_lang_Long__TYPE__Ljava_lang_Class,
+     S_java_lang_Float__TYPE__Ljava_lang_Class, S_java_lang_Double__TYPE__Ljava_lang_Class,
+     S_java_lang_Void__TYPE__Ljava_lang_Class;
+/* ponytail: Charset and Locale constants are bare markers (all text is UTF-8,
+ * formatting is locale-free) */
+jref S_java_nio_charset_StandardCharsets__UTF_8__Ljava_nio_charset_Charset,
+     S_java_nio_charset_StandardCharsets__US_ASCII__Ljava_nio_charset_Charset,
+     S_java_nio_charset_StandardCharsets__ISO_8859_1__Ljava_nio_charset_Charset,
+     S_java_util_Locale__ENGLISH__Ljava_util_Locale, S_java_util_Locale__ROOT__Ljava_util_Locale,
+     S_java_util_Locale__US__Ljava_util_Locale;
+extern const jclass PRIM_boolean, PRIM_byte, PRIM_char, PRIM_short, PRIM_int, PRIM_long, PRIM_float, PRIM_double, PRIM_void;
+
 void j_runtime_init(void) {
     if (S_java_lang_System__out__Ljava_io_PrintStream) return;
+    S_java_lang_Boolean__TRUE__Ljava_lang_Boolean = j_box_Z(1);
+    S_java_lang_Boolean__FALSE__Ljava_lang_Boolean = j_box_Z(0);
+    S_java_lang_Boolean__TYPE__Ljava_lang_Class = j_class_object(&PRIM_boolean);
+    S_java_lang_Byte__TYPE__Ljava_lang_Class = j_class_object(&PRIM_byte);
+    S_java_lang_Character__TYPE__Ljava_lang_Class = j_class_object(&PRIM_char);
+    S_java_lang_Short__TYPE__Ljava_lang_Class = j_class_object(&PRIM_short);
+    S_java_lang_Integer__TYPE__Ljava_lang_Class = j_class_object(&PRIM_int);
+    S_java_lang_Long__TYPE__Ljava_lang_Class = j_class_object(&PRIM_long);
+    S_java_lang_Float__TYPE__Ljava_lang_Class = j_class_object(&PRIM_float);
+    S_java_lang_Double__TYPE__Ljava_lang_Class = j_class_object(&PRIM_double);
+    S_java_lang_Void__TYPE__Ljava_lang_Class = j_class_object(&PRIM_void);
+    S_java_nio_charset_StandardCharsets__UTF_8__Ljava_nio_charset_Charset = j_new(&CLASS_java_lang_Object);
+    S_java_nio_charset_StandardCharsets__US_ASCII__Ljava_nio_charset_Charset = j_new(&CLASS_java_lang_Object);
+    S_java_nio_charset_StandardCharsets__ISO_8859_1__Ljava_nio_charset_Charset = j_new(&CLASS_java_lang_Object);
+    S_java_util_Locale__ENGLISH__Ljava_util_Locale = j_new(&CLASS_java_lang_Object);
+    S_java_util_Locale__ROOT__Ljava_util_Locale = j_new(&CLASS_java_lang_Object);
+    S_java_util_Locale__US__Ljava_util_Locale = j_new(&CLASS_java_lang_Object);
     S_java_lang_System__out__Ljava_io_PrintStream = j_new(&CLASS_java_io_PrintStream);
     S_java_lang_System__err__Ljava_io_PrintStream = j_new(&CLASS_java_io_PrintStream);
     ((PrintStreamObj *)S_java_lang_System__err__Ljava_io_PrintStream)->to_stderr = 1;
@@ -396,17 +438,26 @@ void m_java_lang_System__arraycopy__Ljava_lang_ObjectILjava_lang_ObjectII__V(
             (size_t)n * s->elem_size);
 }
 
-/* ponytail: milliseconds since the process started (what the games time
- * with), not since the epoch; wall-clock time arrives with the classlib. */
+/* wall-clock milliseconds since the epoch */
 jlong m_java_lang_System__currentTimeMillis____J(void) {
 #if defined(_WIN32)
-    return (jlong)clock() * (1000 / CLOCKS_PER_SEC);
+    FILETIME ft; GetSystemTimeAsFileTime(&ft);
+    uint64_t t = ((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime;   /* 100 ns since 1601 */
+    return (jlong)(t / 10000 - 11644473600000ull);
 #else
-    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
+    struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
     return (jlong)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 #endif
 }
-jlong m_java_lang_System__nanoTime____J(void) { return m_java_lang_System__currentTimeMillis____J() * 1000000; }
+jlong m_java_lang_System__nanoTime____J(void) {
+#if defined(_WIN32)
+    LARGE_INTEGER f, c; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&c);
+    return (jlong)((double)c.QuadPart * 1e9 / (double)f.QuadPart);
+#else
+    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (jlong)ts.tv_sec * 1000000000 + ts.tv_nsec;
+#endif
+}
 void m_java_lang_System__gc____V(void) { /* no GC yet */ }
 jref m_java_lang_System__getProperty__Ljava_lang_String__Ljava_lang_String(jref key) {
     if (!key) { j_throw_npe(); return 0; }
@@ -423,12 +474,27 @@ jint m_java_lang_System__identityHashCode__Ljava_lang_Object__I(jref o) {
 
 /* ===== PrintStream ========================================================= */
 static FILE *ps_file(jref this_) { return ((PrintStreamObj *)this_)->to_stderr ? stderr : stdout; }
+/* bytes to the stream: stdout/stderr, or out.write(byte[], int, int) */
+static void ps_bytes(jref this_, const char *b, size_t n) {
+    jref out = ((PrintStreamObj *)this_)->out;
+    if (!out) { fwrite(b, 1, n, ps_file(this_)); return; }
+    jref arr = j_newarray(J_AT_B, (jint)n);
+    memcpy(J_ARRDATA(arr), b, n);
+    typedef void (*wfn)(jref, jref, jint, jint);
+    wfn w = (wfn)j_vfind_opt(out->cls, "write", "([BII)V");
+    if (w) w(out, arr, 0, (jint)n);
+}
 static void ps_str(jref this_, jref s, int nl) {
     char *c = j_string_to_cstr(s ? s : j_strlit("null"));
-    fputs(c, ps_file(this_));
-    if (nl) fputc('\n', ps_file(this_));
+    ps_bytes(this_, c, strlen(c));
+    if (nl) ps_bytes(this_, "\n", 1);
     free(c);
 }
+void m_java_io_PrintStream___init___Ljava_io_OutputStream__V(jref t, jref out) { ((PrintStreamObj *)t)->out = out; }
+void m_java_io_PrintStream___init___Ljava_io_OutputStreamZ__V(jref t, jref out, jint af) { (void)af; ((PrintStreamObj *)t)->out = out; }
+void m_java_io_PrintStream__write__I__V(jref t, jint b) { char c = (char)b; ps_bytes(t, &c, 1); }
+void m_java_io_PrintStream__write__aBII__V(jref t, jref a, jint off, jint len) { ps_bytes(t, (char *)J_ARRDATA(a) + off, (size_t)len); }
+void m_java_io_PrintStream__close____V(jref t) { (void)t; }
 #define PS_VAL(D, T, CAT)                                                          \
 void m_java_io_PrintStream__print__##D##__V(jref t, T v) {                          \
     jref sb = j_cat_begin(); CAT(sb, v); ps_str(t, j_cat_end(sb), 0); }             \
@@ -448,8 +514,14 @@ void m_java_io_PrintStream__println__Ljava_lang_Object__V(jref t, jref o) {
 void m_java_io_PrintStream__print__Ljava_lang_Object__V(jref t, jref o) {
     jref s = j_to_string(o); if (!J_EXC) ps_str(t, s, 0);
 }
-void m_java_io_PrintStream__println____V(jref t) { fputc('\n', ps_file(t)); }
-void m_java_io_PrintStream__flush____V(jref t) { fflush(ps_file(t)); }
+void m_java_io_PrintStream__println____V(jref t) { ps_bytes(t, "\n", 1); }
+void m_java_io_PrintStream__flush____V(jref t) {
+    jref out = ((PrintStreamObj *)t)->out;
+    if (!out) { fflush(ps_file(t)); return; }
+    typedef void (*ffn)(jref);
+    ffn f = (ffn)j_vfind_opt(out->cls, "flush", "()V");
+    if (f) f(out);
+}
 
 /* ===== Runtime ============================================================= */
 static jobject g_runtime;   /* singleton */
@@ -576,6 +648,12 @@ jint j_enum_is(jref o, const char *name) {
 }
 
 void m_java_lang_Record___init_____V(jref t) { (void)t; }
+void m_java_lang_Number___init_____V(jref t) { (void)t; }
+jref m_java_lang_Boolean__toString__Z__Ljava_lang_String(jint v) { return j_strlit(v ? "true" : "false"); }
+jint m_java_lang_Boolean__parseBoolean__Ljava_lang_String__Z(jref s) {
+    jint m_java_lang_String__equalsIgnoreCase__Ljava_lang_String__Z(jref, jref);
+    return s && m_java_lang_String__equalsIgnoreCase__Ljava_lang_String__Z(s, j_strlit("true"));
+}
 
 jint m_java_util_Objects__equals__Ljava_lang_ObjectLjava_lang_Object__Z(jref a, jref b) { return j_equals(a, b); }
 jint m_java_util_Objects__hashCode__Ljava_lang_Object__I(jref o) { return j_hashcode(o); }
@@ -633,9 +711,10 @@ jref m_java_util_Vector__elementAt__I__Ljava_lang_Object(jref this_, jint i) {
 jint m_java_util_Vector__size____I(jref this_) { return ((VectorObj *)this_)->size; }
 
 /* ===== java.util.Random ===================================================== */
-/* ponytail: the J2ME games' seeding, not java.util.Random's exact sequence */
+/* Random(): seeded from the clock; the rest of Random (the exact algorithm)
+ * is in jlang3.c */
 void m_java_util_Random___init_____V(jref this_) {
-    ((RandomObj *)this_)->seed = (uint64_t)m_java_lang_System__currentTimeMillis____J() ^ 0x5DEECE66Dull;
+    ((RandomObj *)this_)->seed = ((uint64_t)m_java_lang_System__nanoTime____J() ^ 0x5DEECE66Dull) & ((1ull << 48) - 1);
 }
 jint m_java_util_Random__nextInt____I(jref this_) {
     RandomObj *r = (RandomObj *)this_;
