@@ -31,7 +31,16 @@ for T in $TESTS; do
   if ! "$JAVAC" -d "$D/classes" "$ROOT/tests/java/$T.java" > "$D/javac.log" 2>&1; then
     echo "FAIL $T: javac (see $D/javac.log)"; fail=$((fail+1)); failed="$failed $T"; continue
   fi
-  "$JAVA" -Dstdout.encoding=UTF-8 -cp "$D/classes" "$T" > "$D/expected.out" 2> "$D/expected.err"
+  # a test with natives (tests/java/$T.c): a shared library for the
+  # reference JVM (its own jni.h), linked into the lifted program (ours)
+  NAT=""
+  if [ -f "$ROOT/tests/java/$T.c" ]; then
+    if ! $CC -shared -fPIC -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/linux" "$ROOT/tests/java/$T.c"          -o "$D/lib$T.so" > "$D/native.log" 2>&1; then
+      echo "FAIL $T: natives for the reference (see $D/native.log)"; fail=$((fail+1)); failed="$failed $T"; continue
+    fi
+    NAT="-I $ROOT/runtime/include/jni $ROOT/tests/java/$T.c -rdynamic -ldl"
+  fi
+  "$JAVA" -Dstdout.encoding=UTF-8 -Djava.library.path="$D" -cp "$D/classes" "$T" > "$D/expected.out" 2> "$D/expected.err"
   echo $? > "$D/expected.rc"
   if [ "${UPDATE:-0}" = 1 ]; then
     mkdir -p "$ROOT/tests/expected"
@@ -54,7 +63,7 @@ for T in $TESTS; do
     echo "FAIL $T: lift (see $D/lift.log)"; fail=$((fail+1)); failed="$failed $T"; continue
   fi
   if ! $CC -std=c11 -O1 -pthread -g -fwrapv -fno-strict-aliasing -w -I "$ROOT/runtime/include" -I "$D/gen" \
-       "$D"/gen/*.c "$ROOT"/runtime/src/*.c -lm -lpthread -o "$D/$T.bin" > "$D/cc.log" 2>&1; then
+       "$D"/gen/*.c "$ROOT"/runtime/src/*.c $NAT -lm -lpthread -o "$D/$T.bin" > "$D/cc.log" 2>&1; then
     echo "FAIL $T: C build (see $D/cc.log)"; fail=$((fail+1)); failed="$failed $T"; continue
   fi
   "$D/$T.bin" > "$D/actual.out" 2> "$D/actual.err"

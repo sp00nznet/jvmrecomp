@@ -22,4 +22,10 @@ public enum TimeUnit {
     public long toMillis(long d) { return to(d, 1000000L); }
     public long toSeconds(long d) { return to(d, 1000000000L); }
     public long toMinutes(long d) { return to(d, 60000000000L); }
+    public long toHours(long d) { return to(d, 3600000000000L); }
+    public long toDays(long d) { return to(d, 86400000000000L); }
+    public long convert(long d, TimeUnit src) { return src.to(d, nanos); }
+    public void sleep(long d) throws InterruptedException {
+        if (d > 0) { long ms = toMillis(d); Thread.sleep(ms == 0 ? 1 : ms); }
+    }
 }

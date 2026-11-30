@@ -142,9 +142,26 @@ static void *my_stack_hi(void) {
 static void install_suspend_handlers(void);
 #endif
 
+#if defined(__GLIBC__)
+#include <execinfo.h>
+/* JVMRECOMP_TRACE: a crash prints the C stack (link with -rdynamic for the
+ * lifted method names) */
+static void on_crash(int sig) {
+    void *pcs[48];
+    int n = backtrace(pcs, 48);
+    fprintf(stderr, "jvmrecomp: signal %d\n", sig);
+    backtrace_symbols_fd(pcs, n, 2);
+    signal(sig, SIG_DFL);
+    raise(sig);
+}
+#endif
+
 /* the main thread: registered by j_runtime_init (j_threads_init) */
 void j_threads_init(void) {
     if (t_self) return;
+#if defined(__GLIBC__)
+    if (getenv("JVMRECOMP_TRACE")) { signal(SIGSEGV, on_crash); signal(SIGBUS, on_crash); }
+#endif
     if (!g_main_obj.hdr.cls) {
         g_main_obj.hdr.cls = &CLASS_java_lang_Thread;
         g_main_obj.id = 1;
@@ -796,3 +813,14 @@ void m_java_lang_Runtime__gc____V(jref rt) { (void)rt; j_gc(); }
 void m_java_lang_System__gc____V(void) { j_gc(); }
 void m_java_lang_Runtime__exit__I__V(jref rt, jint code) { (void)rt; fflush(stdout); exit(code); }
 void m_java_lang_Runtime__halt__I__V(jref rt, jint code) { (void)rt; fflush(stdout); _Exit(code); }
+
+/* Runtime.exec: lifted programs don't start processes (the server only
+ * probes the OS this way). ponytail: always an IOException, as when the
+ * program is missing. */
+static jref no_exec(jref rt, jref cmd) {
+    (void)rt; (void)cmd;
+    j_throw_class(&CLASS_java_io_IOException, "Cannot run program: jvmrecomp starts no processes");
+    return 0;
+}
+jref m_java_lang_Runtime__exec__Ljava_lang_String__Ljava_lang_Process(jref rt, jref c) { return no_exec(rt, c); }
+jref m_java_lang_Runtime__exec__aLjava_lang_String__Ljava_lang_Process(jref rt, jref c) { return no_exec(rt, c); }

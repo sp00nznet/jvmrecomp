@@ -198,6 +198,11 @@ D(m_java_lang_Class__getAnnotation__Ljava_lang_Class__Ljava_lang_annotation_Anno
 D(j_box_compare)
 D(m_java_lang_Class__getPackage____Ljava_lang_Package)
 D(m_java_lang_Class__getPackageName____Ljava_lang_String)
+D(m_java_lang_Runtime__exec__Ljava_lang_String__Ljava_lang_Process)
+D(m_java_lang_Runtime__exec__aLjava_lang_String__Ljava_lang_Process)
+D(m_java_lang_Class__getClassLoader____Ljava_lang_ClassLoader)
+D(m_java_lang_Thread__getContextClassLoader____Ljava_lang_ClassLoader)
+D(m_java_lang_Thread__setContextClassLoader__Ljava_lang_ClassLoader__V)
 #undef D
 
 #define M(n, d, f) { n, d, (void *)&f }
@@ -235,6 +240,7 @@ IFACE(CLASS_java_io_Serializable, "java/io/Serializable");
 /* ===== java.lang.Class ===================================================== */
 static const jmethod T_Class[] = {
     M("getSuperclass", "()Ljava/lang/Class;", m_java_lang_Class__getSuperclass____Ljava_lang_Class),
+    M("getClassLoader", "()Ljava/lang/ClassLoader;", m_java_lang_Class__getClassLoader____Ljava_lang_ClassLoader),
     M("getPackage", "()Ljava/lang/Package;", m_java_lang_Class__getPackage____Ljava_lang_Package),
     M("getPackageName", "()Ljava/lang/String;", m_java_lang_Class__getPackageName____Ljava_lang_String),
     M("getDeclaredMethods", "()[Ljava/lang/reflect/Method;", m_java_lang_Class__getDeclaredMethods____aLjava_lang_reflect_Method),
@@ -322,7 +328,9 @@ static const jmethod T_String[] = {
     M("matches", "(Ljava/lang/String;)Z", m_java_lang_String__matches__Ljava_lang_String__Z),
     M("formatted", "([Ljava/lang/Object;)Ljava/lang/String;", m_java_lang_String__formatted__aLjava_lang_Object__Ljava_lang_String),
 };
-CLASS(CLASS_java_lang_String, "java/lang/String", &CLASS_java_lang_Object, sizeof(StringObj), T_String);
+static const jclass *const I_String[] = { &CLASS_java_lang_Comparable, &CLASS_java_lang_CharSequence, &CLASS_java_io_Serializable };
+const jclass CLASS_java_lang_String = { "java/lang/String", &CLASS_java_lang_Object, (uint32_t)sizeof(StringObj),
+    T_String, (uint32_t)(sizeof(T_String) / sizeof(T_String[0])), I_String, 3, 0, 0, 0, 0 };
 
 /* ===== StringBuffer / StringBuilder ========================================= */
 #define SB_TABLE(T, C)                                                                         \
@@ -370,11 +378,12 @@ static const jmethod T[] = {                                                    
     M("indexOf", "(Ljava/lang/String;)I", m_java_lang_##C##__indexOf__Ljava_lang_String__I), \
 };
 #define D2(C, rest) extern void m_java_lang_##C##__##rest(void);
+static const jclass *const I_SB[] = { &CLASS_java_lang_CharSequence };
 SB_TABLE(T_StringBuffer, StringBuffer)
 SB_TABLE(T_StringBuilder, StringBuilder)
 #undef D2
-CLASS(CLASS_java_lang_StringBuffer, "java/lang/StringBuffer", &CLASS_java_lang_Object, sizeof(StringBufferObj), T_StringBuffer);
-CLASS(CLASS_java_lang_StringBuilder, "java/lang/StringBuilder", &CLASS_java_lang_Object, sizeof(StringBufferObj), T_StringBuilder);
+const jclass CLASS_java_lang_StringBuffer = { "java/lang/StringBuffer", &CLASS_java_lang_Object, (uint32_t)sizeof(StringBufferObj), T_StringBuffer, (uint32_t)(sizeof(T_StringBuffer) / sizeof(T_StringBuffer[0])), I_SB, 1, 0, 0, 0, 0 };
+const jclass CLASS_java_lang_StringBuilder = { "java/lang/StringBuilder", &CLASS_java_lang_Object, (uint32_t)sizeof(StringBufferObj), T_StringBuilder, (uint32_t)(sizeof(T_StringBuilder) / sizeof(T_StringBuilder[0])), I_SB, 1, 0, 0, 0, 0 };
 
 /* ===== boxes: one table serves every numeric box ============================ */
 static const jmethod T_Box[] = {
@@ -396,15 +405,16 @@ static const jmethod T_Box[] = {
     M("compareTo", "(Ljava/lang/Character;)I", j_box_compare), M("compareTo", "(Ljava/lang/Short;)I", j_box_compare),
     M("compareTo", "(Ljava/lang/Byte;)I", j_box_compare), M("compareTo", "(Ljava/lang/Object;)I", j_box_compare),
 };
+static const jclass *const I_Box[] = { &CLASS_java_lang_Comparable, &CLASS_java_io_Serializable };
 CLASS0(CLASS_java_lang_Number, "java/lang/Number", &CLASS_java_lang_Object, sizeof(jobject));
-CLASS(CLASS_java_lang_Integer, "java/lang/Integer", &CLASS_java_lang_Number, sizeof(BoxObj), T_Box);
-CLASS(CLASS_java_lang_Long, "java/lang/Long", &CLASS_java_lang_Number, sizeof(BoxObj), T_Box);
-CLASS(CLASS_java_lang_Float, "java/lang/Float", &CLASS_java_lang_Number, sizeof(BoxObj), T_Box);
-CLASS(CLASS_java_lang_Double, "java/lang/Double", &CLASS_java_lang_Number, sizeof(BoxObj), T_Box);
-CLASS(CLASS_java_lang_Short, "java/lang/Short", &CLASS_java_lang_Number, sizeof(BoxObj), T_Box);
-CLASS(CLASS_java_lang_Byte, "java/lang/Byte", &CLASS_java_lang_Number, sizeof(BoxObj), T_Box);
-CLASS(CLASS_java_lang_Boolean, "java/lang/Boolean", &CLASS_java_lang_Object, sizeof(BoxObj), T_Box);
-CLASS(CLASS_java_lang_Character, "java/lang/Character", &CLASS_java_lang_Object, sizeof(BoxObj), T_Box);
+const jclass CLASS_java_lang_Integer = { "java/lang/Integer", &CLASS_java_lang_Number, (uint32_t)sizeof(BoxObj), T_Box, (uint32_t)(sizeof(T_Box) / sizeof(T_Box[0])), I_Box, 2, 0, 0, 0, 0 };
+const jclass CLASS_java_lang_Long = { "java/lang/Long", &CLASS_java_lang_Number, (uint32_t)sizeof(BoxObj), T_Box, (uint32_t)(sizeof(T_Box) / sizeof(T_Box[0])), I_Box, 2, 0, 0, 0, 0 };
+const jclass CLASS_java_lang_Float = { "java/lang/Float", &CLASS_java_lang_Number, (uint32_t)sizeof(BoxObj), T_Box, (uint32_t)(sizeof(T_Box) / sizeof(T_Box[0])), I_Box, 2, 0, 0, 0, 0 };
+const jclass CLASS_java_lang_Double = { "java/lang/Double", &CLASS_java_lang_Number, (uint32_t)sizeof(BoxObj), T_Box, (uint32_t)(sizeof(T_Box) / sizeof(T_Box[0])), I_Box, 2, 0, 0, 0, 0 };
+const jclass CLASS_java_lang_Short = { "java/lang/Short", &CLASS_java_lang_Number, (uint32_t)sizeof(BoxObj), T_Box, (uint32_t)(sizeof(T_Box) / sizeof(T_Box[0])), I_Box, 2, 0, 0, 0, 0 };
+const jclass CLASS_java_lang_Byte = { "java/lang/Byte", &CLASS_java_lang_Number, (uint32_t)sizeof(BoxObj), T_Box, (uint32_t)(sizeof(T_Box) / sizeof(T_Box[0])), I_Box, 2, 0, 0, 0, 0 };
+const jclass CLASS_java_lang_Boolean = { "java/lang/Boolean", &CLASS_java_lang_Object, (uint32_t)sizeof(BoxObj), T_Box, (uint32_t)(sizeof(T_Box) / sizeof(T_Box[0])), I_Box, 2, 0, 0, 0, 0 };
+const jclass CLASS_java_lang_Character = { "java/lang/Character", &CLASS_java_lang_Object, (uint32_t)sizeof(BoxObj), T_Box, (uint32_t)(sizeof(T_Box) / sizeof(T_Box[0])), I_Box, 2, 0, 0, 0, 0 };
 
 /* ===== misc java.lang ======================================================= */
 static const jmethod T_Runtime[] = {
@@ -417,6 +427,8 @@ static const jmethod T_Runtime[] = {
     M("gc", "()V", m_java_lang_Runtime__gc____V),
     M("exit", "(I)V", m_java_lang_Runtime__exit__I__V),
     M("halt", "(I)V", m_java_lang_Runtime__halt__I__V),
+    M("exec", "(Ljava/lang/String;)Ljava/lang/Process;", m_java_lang_Runtime__exec__Ljava_lang_String__Ljava_lang_Process),
+    M("exec", "([Ljava/lang/String;)Ljava/lang/Process;", m_java_lang_Runtime__exec__aLjava_lang_String__Ljava_lang_Process),
 };
 CLASS(CLASS_java_lang_Runtime, "java/lang/Runtime", &CLASS_java_lang_Object, sizeof(jobject), T_Runtime);
 
@@ -435,6 +447,8 @@ static const jmethod T_Thread[] = {
     M("run", "()V", m_java_lang_Thread__run____V),
     M("setPriority", "(I)V", m_java_lang_Thread__setPriority__I__V),
     M("join", "()V", m_java_lang_Thread__join____V),
+    M("getContextClassLoader", "()Ljava/lang/ClassLoader;", m_java_lang_Thread__getContextClassLoader____Ljava_lang_ClassLoader),
+    M("setContextClassLoader", "(Ljava/lang/ClassLoader;)V", m_java_lang_Thread__setContextClassLoader__Ljava_lang_ClassLoader__V),
     M("join", "(J)V", m_java_lang_Thread__join__J__V),
     M("getPriority", "()I", m_java_lang_Thread__getPriority____I),
     M("setUncaughtExceptionHandler", "(Ljava/lang/Thread$UncaughtExceptionHandler;)V", m_java_lang_Thread__setUncaughtExceptionHandler__Ljava_lang_Thread_UncaughtExceptionHandler__V),
@@ -546,6 +560,8 @@ EXC(CLASS_java_lang_AssertionError, "java/lang/AssertionError", &CLASS_java_lang
 EXC(CLASS_java_lang_LinkageError, "java/lang/LinkageError", &CLASS_java_lang_Error);
 EXC(CLASS_java_lang_IncompatibleClassChangeError, "java/lang/IncompatibleClassChangeError", &CLASS_java_lang_LinkageError);
 EXC(CLASS_java_lang_UnsatisfiedLinkError, "java/lang/UnsatisfiedLinkError", &CLASS_java_lang_LinkageError);
+EXC(CLASS_java_lang_NoClassDefFoundError, "java/lang/NoClassDefFoundError", &CLASS_java_lang_LinkageError);
+EXC(CLASS_java_lang_NoSuchMethodError, "java/lang/NoSuchMethodError", &CLASS_java_lang_IncompatibleClassChangeError);
 EXC(CLASS_java_lang_NoSuchFieldError, "java/lang/NoSuchFieldError", &CLASS_java_lang_IncompatibleClassChangeError);
 EXC(CLASS_java_lang_AbstractMethodError, "java/lang/AbstractMethodError", &CLASS_java_lang_IncompatibleClassChangeError);
 EXC(CLASS_java_lang_ExceptionInInitializerError, "java/lang/ExceptionInInitializerError", &CLASS_java_lang_LinkageError);

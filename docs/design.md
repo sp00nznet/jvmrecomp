@@ -44,10 +44,15 @@ native-image / ParparVM (GPL, reference only) and a fork.
   `Object[]`, call, box the result); `_fields.c` lists every field.
   `Class.forName` searches the closed world; `Method.invoke` dispatches
   virtually and wraps a throw in `InvocationTargetException`.
-- **JNI**: a real `JNIEnv` table (shape borrowed from androidrecomp),
-  `RegisterNatives`, direct ByteBuffers, `GetPrimitiveArrayCritical`; a
-  `jni64` bridge calling `Java_*` exports of natives lifted with pcrecomp
-  native64.
+- **JNI** (`jni.c`): a `JNIEnv` whose table follows the JNI
+  specification's slot order (`tools/gen_jni.py` writes our own
+  `runtime/include/jni/jni.h`), so native code compiled against any jni.h
+  works. A lifted native method's stub binds on first call: a
+  RegisterNatives entry, else the program's own `Java_*` export. Objects
+  never move, so references are addresses and array elements are the
+  array's own storage. Calls box their arguments and use the reflection
+  invokers. Next: a `jni64` bridge calling `Java_*` exports of natives
+  lifted with pcrecomp native64.
 
 ## Class library
 Option (a): our own classlib only, written as used, seeded from Apache-2.0

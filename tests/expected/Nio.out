@@ -1,0 +1,19 @@
+pos 27 rem 5
+1020304 -2 1099511627776 1.5 -0.25 7
+byte 0 1 order BIG_ENDIAN
+little: 4 1 native LITTLE_ENDIAN
+underflow
+direct true view 2/4 bytes 2.5 -1.0
+slice 3 30 30
+compact pos 4 first c
+wrap/get 876
+chars 5 e hello
+path a/b/c.txt name c.txt parent a/b abs false
+normalize a/c resolve x/y/z relativize ../c/d
+starts true ends true count 3
+files: exists true size 18 lines 2 line two
+moved: false true 18
+list: 2
+deleted: NoSuchFileException
+stream: APPLE,KIWI,PEAR distinct 4 any true first pear
+ints: 20 mapToInt 19 toList [fig, apple]

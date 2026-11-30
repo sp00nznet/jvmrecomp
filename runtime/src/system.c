@@ -4,9 +4,11 @@
  * Properties: System.setProperty stores; getProperty looks there, then asks
  * the host (j_on_property), then answers the standard keys (os.name,
  * user.home, line.separator, java.version, ...).
- * loadLibrary/load: no JNI bridge yet. The call is logged to stderr
- * ("jvmrecomp: loadLibrary NAME") and succeeds; the library's natives throw
- * UnsatisfiedLinkError when called (the weak stubs in the lift's _weak.c).
+ * loadLibrary/load: native libraries are linked into the program (jni.c).
+ * loadLibrary runs the library's JNI_OnLoad_<name> when it has one; a name
+ * with none is logged to stderr ("jvmrecomp: loadLibrary NAME") and still
+ * succeeds: its natives bind on first call (Java_* exports) or throw
+ * UnsatisfiedLinkError.
  */
 #include "jvm/runtime.h"
 #include <stdio.h>
@@ -103,9 +105,13 @@ static void log_load(const char *what, jref name) {
     fprintf(stderr, "jvmrecomp: %s %s\n", what, n);
     free(n);
 }
+int j_jni_load_library(const char *name);
 void m_java_lang_System__loadLibrary__Ljava_lang_String__V(jref name) {
     if (!name) { j_throw_npe(); return; }
-    log_load("loadLibrary", name);
+    char *n = j_string_to_cstr(name);
+    int linked = j_jni_load_library(n);    /* runs JNI_OnLoad_<name> if the program has it */
+    free(n);
+    if (!linked) log_load("loadLibrary", name);
 }
 void m_java_lang_System__load__Ljava_lang_String__V(jref name) {
     if (!name) { j_throw_npe(); return; }

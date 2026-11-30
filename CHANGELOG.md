@@ -7,6 +7,39 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- JNI (#2): `runtime/src/jni.c`, a JNIEnv and JavaVM with the JNI
+  specification's 235-slot layout (our own `runtime/include/jni/jni.h`, from
+  `tools/gen_jni.py`): classes, methods and calls (boxed through the
+  reflection invokers), fields, strings, arrays (elements are the array's
+  own storage), exceptions, global references, monitors, direct buffer
+  addresses, RegisterNatives. A lifted native method binds on first call to
+  a RegisterNatives entry or the program's `Java_*` export;
+  `System.loadLibrary` runs `JNI_OnLoad_<lib>`. Native instance methods are
+  in the dispatch tables.
+- Classlib (#2): java.nio buffers (`ByteBuffer` heap and direct, the typed
+  buffers and views, `ByteOrder`), java.nio.file (`Path`, `Paths`, `Files`,
+  `FileSystems`, the options and exceptions, `FileTime`,
+  `BasicFileAttributes`), java.util.stream (eager, list-backed `Stream`,
+  `IntStream`/`LongStream`/`DoubleStream`, `Collectors`), `Optional` in
+  full, `Collection.stream()`, java.text (`NumberFormat`, `DecimalFormat`,
+  `MessageFormat`, `Collator`), java.time (`Instant`, `Duration`,
+  `LocalDateTime`, `ZoneId`, `ChronoUnit`, `DateTimeFormatter`), java.sql
+  (`DriverManager`, `Driver`, `SQLException` family), `Properties`,
+  `LinkedBlockingQueue`/`Deque`, `ConcurrentLinkedDeque`,
+  `CopyOnWriteArraySet`, `Semaphore`, `LongAdder`, `DoubleAdder`,
+  `ReentrantReadWriteLock`, `InheritableThreadLocal`, an empty
+  `ServiceLoader`, `Enumeration`, `AbstractQueue`, `java.awt.Rectangle`.
+- Runtime (#2): a closed-world `ClassLoader` (`getClassLoader`,
+  `getContextClassLoader`, resources through `j_on_resource`);
+  `Runtime.exec` throws `IOException` (no processes); String, the boxes and
+  the builders declare their interfaces (Comparable, CharSequence);
+  `String(byte[], String)`, `String(String)`; `JVMRECOMP_TRACE` also prints
+  the C stack on a crash (glibc).
+- Lifter (#2): an external class named like an exception
+  (`...Exception`, `...Error`) is laid out and placed in the hierarchy as a
+  Throwable, and its constructors set the message and cause.
+- tests/: `Nio` and `Jni` (natives in `tests/java/Jni.c`; `run.sh` builds
+  them for the reference JVM and links them into the lift).
 - The class-file reader covers versions 45 to 69 (Java 1.1 to 25): every
   constant-pool tag, BootstrapMethods, NestHost/NestMembers, Record,
   PermittedSubclasses, InnerClasses, EnclosingMethod, Signature, Exceptions,

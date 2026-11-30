@@ -8,6 +8,14 @@ public final class Collections {
     @SuppressWarnings("rawtypes") public static final List EMPTY_LIST = new ArrayList<>(0);
     @SuppressWarnings("rawtypes") public static final Set EMPTY_SET = new HashSet<>();
     @SuppressWarnings("rawtypes") public static final Map EMPTY_MAP = new HashMap<>();
+    public static <T> Enumeration<T> emptyEnumeration() { return enumeration(new ArrayList<T>()); }
+    public static <T> Enumeration<T> enumeration(Collection<T> c) {
+        Iterator<T> it = c.iterator();
+        return new Enumeration<T>() {
+            public boolean hasMoreElements() { return it.hasNext(); }
+            public T nextElement() { return it.next(); }
+        };
+    }
     public static <T> List<T> emptyList() { return new ArrayList<>(0); }
     public static <K, V> Map<K, V> emptyMap() { return new HashMap<>(); }
     public static <T> Set<T> emptySet() { return new HashSet<>(); }

@@ -15,7 +15,8 @@
 - [x] GC for threads: other threads stopped by suspension and their stacks scanned (no TLABs or safepoints yet; precise later from stack maps)
 - [x] threads, monitors, wait/notify, volatile, atomics; thread-safe `<clinit>`
 - [x] reflection metadata + `Method.invoke`, closed-world `Class.forName`, fields and constructors (`_reflect.c`, `_fields.c`)
-- [ ] JNI: `JNIEnv` table, `RegisterNatives`, direct buffers, `jni64` bridge to pcrecomp native64 lifts
+- [x] JNI: `JNIEnv` table, `RegisterNatives`, direct buffers (`runtime/src/jni.c`)
+- [ ] `jni64` bridge to natives lifted with pcrecomp native64
 - [x] classlib for Kahlua: Project Zomboid's Kahlua runs `stdlib.lua` and a Lua corpus identically to OpenJDK (zomboid-recomp `tools/kahlua`)
 - [ ] classlib breadth for the dedicated server (zomboid-recomp M2)
 - [x] `jrecomp reach`: closure and runtime surface from entry points; `translate --only` lifts a class list
