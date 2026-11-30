@@ -11,6 +11,7 @@
 | `Lambdas` | `LambdaMetafactory` lambdas and method references of every handle kind, captures, boxing/unboxing, serializable lambdas and bridges (`altMetafactory`), a lambda that throws |
 | `Records` | `ObjectMethods` `toString`/`hashCode`/`equals` over every component type, compact constructors, record patterns |
 | `Switches` | `SwitchBootstraps.typeSwitch`/`enumSwitch` pattern switches with guards and `null`, classic string and enum switches |
+| `GcStress` | 3 million allocations with survivors across collections, checked intact |
 | `Defaults` | default methods, the most specific default winning, `I.super.m()`, private and static interface methods, itables |
 
 `tests/run.sh` compiles each with a stock `javac`, runs it on a reference

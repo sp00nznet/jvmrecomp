@@ -105,6 +105,11 @@ extern jref (*j_on_resource)(const char *name);     /* Class.getResourceAsStream
 extern jref (*j_on_property)(const char *key);      /* System.getProperty: a String or 0 */
 void   j_fatal(const char *msg);            /* print, call j_on_fatal, abort */
 
+/* ---- heap (gc.c) ---------------------------------------------------------- */
+void   j_gc(void);                          /* collect now */
+size_t j_heap_used(void);                   /* bytes in live objects (after the last GC) */
+void   j_gc_set_stack_base(void *top);      /* override the stack top the GC scans from */
+
 /* ---- startup -------------------------------------------------------------- */
 void   j_runtime_init(void);                /* System.out/err; call before lifted code */
 jref   j_make_class_object(const jclass *target);   /* java.lang.Class */

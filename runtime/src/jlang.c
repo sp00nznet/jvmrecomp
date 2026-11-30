@@ -401,6 +401,7 @@ extern const jclass PRIM_boolean, PRIM_byte, PRIM_char, PRIM_short, PRIM_int, PR
 
 void j_runtime_init(void) {
     if (S_java_lang_System__out__Ljava_io_PrintStream) return;
+    { void j_stats_init(void); j_stats_init(); }
     S_java_lang_Boolean__TRUE__Ljava_lang_Boolean = j_box_Z(1);
     S_java_lang_Boolean__FALSE__Ljava_lang_Boolean = j_box_Z(0);
     S_java_lang_Boolean__TYPE__Ljava_lang_Class = j_class_object(&PRIM_boolean);

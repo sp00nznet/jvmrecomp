@@ -1,7 +1,16 @@
 # classlib
 
 Our own `java.*` / `javax.*`, written only for what lifted programs actually
-use (the lifter's reachability report says what that is).
+use (`jrecomp reach`, and the weak fallbacks that name a missing method when
+it is reached).
+
+These are Java sources, compiled with
+`javac --patch-module java.base=classlib/src` (so they replace the JDK's
+declarations while compiling) and lifted together with the program. The
+runtime's C classes (`runtime/src`: Object, String, the boxes, Math, System,
+Thread, Throwable, Vector, Random, PrintStream) are not repeated here.
+Interfaces declare only the methods we implement; a program calling another
+reaches a named weak fallback.
 
 Rules:
 - Our own code, MIT.

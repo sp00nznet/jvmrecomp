@@ -254,7 +254,8 @@ static int search(jre *re, const jchar *s, int n, int start, int *ms, int *me) {
 jref m_java_lang_String__split__Ljava_lang_StringI__aLjava_lang_String(jref t, jref regex, jint limit) {
     StringObj *s = (StringObj *)t;
     jre *re = compile(regex);
-    jref *parts = malloc(sizeof(jref) * (size_t)(s->length + 2));
+    jref partsarr = j_anewarray(&CLASS_java_lang_String, s->length + 2);   /* a heap array, so the GC sees the parts */
+    jref *parts = (jref *)J_ARRDATA(partsarr);
     int n = 0, at = 0, from = 0, ms, me;
     while ((limit <= 0 || n < limit - 1) && from <= s->length && search(re, s->chars, s->length, from, &ms, &me)) {
         if (me == ms) {                        /* zero-length match */
@@ -270,7 +271,7 @@ jref m_java_lang_String__split__Ljava_lang_StringI__aLjava_lang_String(jref t, j
     if (n == 0 && s->length == 0) parts[n++] = t;
     jref a = j_anewarray(&CLASS_java_lang_String, n);
     for (int k = 0; k < n; k++) *j_aref(a, k) = parts[k];
-    free(parts);
+    (void)partsarr;
     return a;
 }
 jref m_java_lang_String__split__Ljava_lang_String__aLjava_lang_String(jref t, jref regex) {

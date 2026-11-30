@@ -11,11 +11,14 @@
 - [x] doomrpg's six games still boot (tests/README.md): headless on netlab, all six reach their story screens
 
 ## M1 — runtime for real programs
-- [ ] GC: conservative stop-the-world mark-sweep, page heap, TLABs, safepoints at back-edges/calls; precise later from stack maps
+- [x] GC: conservative stop-the-world mark-sweep over a page heap (`runtime/src/gc.c`); roots: stack, registers, data/bss, the pending exception
+- [ ] GC for threads: TLABs, safepoints at back-edges/calls, other threads' stacks; precise later from stack maps
 - [ ] threads, monitors, wait/notify, volatile, atomics; thread-safe `<clinit>`
-- [ ] reflection metadata + `Method.invoke`, closed-world `Class.forName`
+- [ ] reflection metadata + `Method.invoke`, closed-world `Class.forName` (started: field metadata `_fields.c`, field updaters)
 - [ ] JNI: `JNIEnv` table, `RegisterNatives`, direct buffers, `jni64` bridge to pcrecomp native64 lifts
-- [ ] classlib breadth driven by zomboid-recomp (Kahlua first)
+- [x] classlib for Kahlua: Project Zomboid's Kahlua runs `stdlib.lua` and a Lua corpus identically to OpenJDK (zomboid-recomp `tools/kahlua`)
+- [ ] classlib breadth for the dedicated server (zomboid-recomp M2)
+- [x] `jrecomp reach`: closure and runtime surface from entry points; `translate --only` lifts a class list
 
 ## Out of scope
 

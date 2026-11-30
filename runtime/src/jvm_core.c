@@ -27,44 +27,12 @@ void j_fatal(const char *msg) {
     abort();
 }
 
-/* ---- allocation -----------------------------------------------------------
- * A single contiguous bump arena. Keeping every object in one block at a
- * fixed base is what makes emulator-style savestates possible for small
- * programs (doomrpgrecomp): snapshot/restore is a memcpy of [0, used). */
-#define J_ARENA_CAP (256u * 1024u * 1024u)
-static unsigned char *g_arena;
-static size_t g_arena_used;
-
-static void arena_init(void) {
-#ifdef _WIN32
-    g_arena = (unsigned char *)VirtualAlloc((void *)0x0000040000000000ull,
-        J_ARENA_CAP, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
-    if (!g_arena)
-        g_arena = (unsigned char *)VirtualAlloc(NULL, J_ARENA_CAP,
-            MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
-#endif
-    if (!g_arena) g_arena = (unsigned char *)calloc(1, J_ARENA_CAP);
-    if (!g_arena) j_fatal("j_alloc: arena reserve failed");
+/* ---- allocation: gc.c ------------------------------------------------------ */
+size_t j_heap_used(void);
+static void report_heap(void) {
+    fprintf(stderr, "jvmrecomp: heap in use at exit %zu MB\n", j_heap_used() >> 20);
 }
-
-void *j_alloc(size_t n) {
-    if (!g_arena) arena_init();
-    if (n == 0) n = 1;
-    n = (n + 7u) & ~(size_t)7u;                 /* 8-byte align */
-    if (g_arena_used + n > J_ARENA_CAP) {
-        char msg[96]; snprintf(msg, sizeof msg, "j_alloc out of memory (%zu bytes)", n);
-        j_fatal(msg);
-    }
-    void *p = g_arena + g_arena_used;
-    g_arena_used += n;
-    memset(p, 0, n);                            /* callers rely on zero-init */
-    return p;
-}
-
-/* arena accessors for a profile's savestate layer */
-unsigned char *j_arena_base(void) { return g_arena; }
-size_t j_arena_used(void)         { return g_arena_used; }
-void   j_arena_set_used(size_t u) { g_arena_used = u; }
+void j_stats_init(void) { if (getenv("JVMRECOMP_STATS")) atexit(report_heap); }
 
 jref j_new(const jclass *cls) {
     jref o = (jref)j_alloc(cls->instance_size);

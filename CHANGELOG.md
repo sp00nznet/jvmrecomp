@@ -49,6 +49,20 @@ All notable changes to this project are documented here. The format follows
 - jvmrecomp is public; doomrpgrecomp, its first user, takes it as a git
   submodule.
 
+- M1 (first part): `jrecomp reach` (rapid type analysis from entry points,
+  and the runtime surface a closure needs) and `translate --only`.
+- A conservative mark-sweep garbage collector (`runtime/src/gc.c`); the
+  bump arena stays behind `JVM_BUMP_ARENA` for savestate users.
+- `classlib/`: our own java.util (HashMap with Java's iteration order,
+  LinkedHashMap, ArrayList, ArrayDeque, Arrays, Collections, ...), java.io
+  streams, readers, writers and File, atomics, locks, TimeUnit, Calendar,
+  Date, TimeZone, Logger, StackTraceElement.
+- Runtime: String.format, regexes for split/replaceAll/matches, the exact
+  java.util.Random, field metadata and field updaters, array component
+  types, an extensible PrintStream, the epoch clock, `JVMRECOMP_TRACE`
+  (throw tracing) and `JVMRECOMP_STATS` (heap and GC).
+- tests/: `GcStress` (3 million objects); the corpus is 7/7.
+
 ### Fixed
 - From doomrpgrecomp's history: a Doom II RPG load crash in the runtime,
   with more robust crash logging.

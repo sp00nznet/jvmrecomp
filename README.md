@@ -65,11 +65,11 @@ programs match a reference OpenJDK, and doomrpgrecomp builds on it.
 | Class files v49–v69 (StackMapTable, nest-mates, records, sealed) | read by `classfile.py`; `jrecomp scan` parses all 23,692 classes of Project Zomboid 42.22 (v49..v69) |
 | invokedynamic (string concat, lambdas, records, pattern switch) | lowered at lift time (`tools/indy.py`): all six bootstraps PZ 42.22 uses |
 | Exceptions | pending slot per thread, tested after each call that can throw; no implicit NPE on field access yet |
-| GC | a bump arena that never frees |
+| GC | conservative stop-the-world mark-sweep over 64 KB pages (`gc.c`); single thread |
 | Threads | single thread; `monitorenter`/`monitorexit` are no-ops |
 | Interfaces | default methods (most specific wins), itables for lifted interfaces |
-| Reflection, JNI | none |
-| Class library | the C java.lang slice in `runtime/`; `classlib/` empty |
+| Reflection, JNI | field metadata by name (`_fields.c`, field updaters); no `Method.invoke`, no JNI |
+| Class library | java.lang, String.format, a regex engine, Random and more in C (`runtime/`); java.util collections, java.io, atomics, locks, dates in Java (`classlib/`), compiled with `javac --patch-module` and lifted with the program |
 | doomrpgrecomp built on jvmrecomp | yes, as a submodule; its six games boot headless on netlab |
 
 [runtime/TODO.md](runtime/TODO.md) lists what the runtime is missing and
