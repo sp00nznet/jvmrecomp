@@ -1,0 +1,43 @@
+LinkedList: [z, a, x, b, c] size 5 get(2) x first z last c
+poll z pop a removeLast c -> [x, b] indexOf b 1
+ListIterator: [X, y] 0
+removeIf: [X] contains X true peekLast X
+descending: 321
+sequenced: 4 7 4 7 [5, 6]
+ArrayList backwards: 65
+TreeMap: {apple=5, banana=6, cherry=6, fig=3, kiwi=4, pear=4} first apple last pear=4
+floor(c) banana ceiling(c) cherry lower(fig) cherry higher(fig) kiwi higher(pear) null
+head(fig) {apple=5, banana=6, cherry=6} tail(fig,false) {kiwi=4, pear=4} sub {banana=6, cherry=6, fig=3}
+descending [pear, kiwi, fig, cherry, banana, apple] poll apple=5 size 5
+after setValue/remove: {banana=6, cherry=6, kiwi=99, pear=4} get(kiwi) 99 containsKey(fig) false
+case-insensitive: {alpha=2, Beta=3} 2
+reverse order: [5, 4, 3, 2, 1] v5
+TreeSet: [1, 3, 5, 7, 9] first 1 last 9 floor(6) 5 higher(9) null head(5) [1, 3] tail(5) [5, 7, 9]
+pollFirst 1 pollLast 9 add dup false -> [3, 5, 7] descending [7, 5, 3]
+shuffle(42): [4, 6, 2, 1, 7, 9, 8, 5, 3, 0]
+binarySearch: 7 -11 min 9 singleton [one]
+synchronizedList: [1, 2] 2
+SimpleEntry: k=1 true
+Charset: UTF-8 UTF-8 true true false default UTF-8
+forName: UnsupportedCharsetException no-such-charset
+canEncode: true false true false
+encode: 68 c3 a9 e2 82 ac f0 9d 84 9e
+ascii encode: UnmappableCharacterException Input length = 1
+replaced: ab?c
+decode: 6 233 8364 55348 56606
+malformed: Input length = 1
+lenient: 4 65533 b
+CoderResult: OVERFLOW overflow true MALFORMED[2] true
+latin1 decode: 233
+regionMatches: true false contentEquals true stripLeading [x ]
+getChars: .World..
+StringBuilder: one 2 oneyz lastIndexOf 6 0 indexOf 6
+Character: true 55348 56606 2 -1 255 -12
+Class.cast: true null asSubclass Derived
+cast: ClassCastException
+names: Sequences.Derived Sequences$Derived enclosing Sequences anonymous true false
+Enum.valueOf: 5 2000
+valueOf: No enum constant java.util.concurrent.TimeUnit.FORTNIGHTS
+Comparator: [null, e, a, dd, bb, ccc]
+comparing().reversed(): [e, dd, ccc, bb, a] -1
+format: [   42][ab  ][-003.14][1,234,567][abc][ ff][true  ]

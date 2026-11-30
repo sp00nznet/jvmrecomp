@@ -1,0 +1,51 @@
+fixed: 166650 done true
+task threw: java.lang.IllegalStateException boom
+worker name: true true
+invokeAll: 385
+submit(Runnable, T): 42
+after shutdown: rejected
+terminated: true true true
+cancel queued: true true true
+get: CancellationException
+timed get: CancellationException
+timed out while blocked
+then: late
+single in order: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+FutureTask before: false
+FutureTask after: true 7 cancel false
+cached: all 8 ran at once, pool size 8
+cached terminated: true
+limits: accepted 6 rejected 1 pool 4 queued 2
+caller runs: main
+limits terminated: true completed 6 largest 4
+shutdownNow: 3 never ran; terminated true interrupted 1
+scheduled: later waited true
+fixed rate: five ticks true
+cancel periodic: true true
+fixed delay: three runs true
+delayed tasks run after shutdown: true [a, b, c]
+combine: =42
+compose: 7
+join: CompletionException nope
+get: ExecutionException java.lang.IllegalArgumentException
+exceptionally: -1 true
+handle: failed CompletionException
+thenApply skips: CompletionException/nope
+pending: false absent
+complete: true again false x saw x
+whenComplete sees IOException
+exceptionally sees IOException
+allOf: 45
+own executor: true
+orTimeout: TimeoutException
+completeOnTimeout: dflt
+cancel: true true true
+join cancelled: CancellationException
+Condition ring: 8002000 left 0
+awaitNanos timed out: true held true
+await(time) timed out: true
+signal without the lock: IllegalMonitorStateException
+latch timeout: false count 1
+PriorityQueue: 0 1 2 3 3 4 5 6 8 9
+comparator: pear size 5 contains fig true
+iterated chars: 22
