@@ -1,0 +1,13 @@
+CRC32 785302147 Adler32 3002090897
+CRC32('a') e8b7be43
+inflate whole: 1620 true
+inflate in 7-byte pieces: 1620 true finished true remaining 0
+raw: abcabcabcabcabcabc hello hello hello
+bad header: incorrect header check
+Deflater: read 200000 finished true
+round trip: true
+streams: true
+gzip magic: 31 139 method 8
+gzip round trip: true
+CheckedInputStream: 785302147
+ZipEntry: dir/file.txt 8 1620 2 dir false true crc -1

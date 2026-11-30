@@ -16,6 +16,12 @@ All notable changes to this project are documented here. The format follows
   `FutureTask`, `CompletableFuture` and `CompletionStage`,
   `CountDownLatch`, `SynchronousQueue`, `Condition` and
   `ReentrantLock.newCondition()`, `PriorityQueue`. tests/: `Pools`.
+- java.util.zip (#6): `CRC32`, `Adler32`, `Checksum`, `Inflater` (RFC 1951
+  stored, fixed and dynamic Huffman blocks, in the zlib wrapper or raw;
+  input in any pieces), `Deflater` (valid deflate made of stored blocks:
+  no compression yet), `InflaterInputStream`, `DeflaterOutputStream`,
+  `GZIPInputStream`/`GZIPOutputStream`, `CheckedInputStream`, `ZipEntry`,
+  `ZipException`, `DataFormatException`. tests/: `Zip`.
 - Classlib (#6): `LinkedList`, `ListIterator`, List's sequenced methods,
   `TreeMap`/`TreeSet` with `SortedMap`/`NavigableMap`/`SortedSet`/
   `NavigableSet`, `Comparator` with its combinators, `UUID`, `Scanner`,
