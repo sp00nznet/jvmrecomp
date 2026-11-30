@@ -1,0 +1,13 @@
+/* jvmrecomp classlib -- our own java.util.concurrent.locks.Condition (MIT). */
+package java.util.concurrent.locks;
+
+import java.util.concurrent.TimeUnit;
+
+public interface Condition {
+    void await() throws InterruptedException;
+    void awaitUninterruptibly();
+    long awaitNanos(long nanosTimeout) throws InterruptedException;
+    boolean await(long time, TimeUnit unit) throws InterruptedException;
+    void signal();
+    void signalAll();
+}

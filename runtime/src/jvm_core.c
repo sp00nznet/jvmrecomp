@@ -109,13 +109,37 @@ void *j_vfind_opt(const jclass *cls, const char *name, const char *desc) {
     return best_fn;
 }
 
+extern const jclass CLASS_java_lang_UnsupportedOperationException;
+/* A method the runtime doesn't define was called (a weak fallback, or a
+ * virtual lookup that found nothing). By default that ends the run, naming
+ * it; with JVMRECOMP_MISSING=throw it raises UnsupportedOperationException
+ * instead, so a long run (a server's startup) goes on and shows the next
+ * gaps in one go. */
+static int g_missing_mode = -1;
+int j_missing(const char *msg) {
+    if (g_missing_mode < 0) {
+        const char *e = getenv("JVMRECOMP_MISSING");
+        g_missing_mode = e && e[0] == 't';
+    }
+    if (!g_missing_mode) j_fatal(msg);
+    fflush(stdout);
+    fprintf(stderr, "jvmrecomp: %s (thrown)\n", msg);
+    fflush(stderr);
+    j_throw_class(&CLASS_java_lang_UnsupportedOperationException, msg);
+    return 0;
+}
+/* what j_vfind hands back for a missing method in throw mode: the exception
+ * is already pending, so the caller's check takes it */
+static jlong missing_stub(void) { return 0; }
+
 void *j_vfind(const jclass *cls, const char *name, const char *desc) {
     void *fn = j_vfind_opt(cls, name, desc);
     if (!fn) {
         char msg[256];
         snprintf(msg, sizeof msg, "j_vfind: %s.%s%s not found (unimplemented runtime method)",
                  cls ? cls->name : "(null)", name, desc);
-        j_fatal(msg);
+        j_missing(msg);
+        return (void *)missing_stub;
     }
     return fn;
 }

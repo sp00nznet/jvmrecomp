@@ -126,6 +126,21 @@ D(m_java_lang_String__split__Ljava_lang_String__aLjava_lang_String)
 D(m_java_lang_String__split__Ljava_lang_StringI__aLjava_lang_String)
 D(m_java_lang_String__replaceAll__Ljava_lang_StringLjava_lang_String__Ljava_lang_String)
 D(m_java_lang_String__toCharArray____aC)
+D(m_java_lang_Class__cast__Ljava_lang_Object__Ljava_lang_Object)
+D(m_java_lang_Class__asSubclass__Ljava_lang_Class__Ljava_lang_Class)
+D(m_java_lang_Class__getEnclosingClass____Ljava_lang_Class)
+D(m_java_lang_Class__isAnonymousClass____Z)
+D(m_java_lang_Class__isSynthetic____Z)
+D(m_java_lang_Class__isHidden____Z)
+D(m_java_lang_Class__getGenericSuperclass____Ljava_lang_reflect_Type)
+D(m_java_lang_Class__getDeclaredAnnotation__Ljava_lang_Class__Ljava_lang_annotation_Annotation)
+D(m_java_lang_Class__getTypeName____Ljava_lang_String)
+D(m_java_lang_Class__getCanonicalName____Ljava_lang_String)
+D(m_java_lang_String__contentEquals__Ljava_lang_CharSequence__Z)
+D(m_java_lang_String__regionMatches__ZILjava_lang_StringII__Z)
+D(m_java_lang_String__regionMatches__ILjava_lang_StringII__Z)
+D(m_java_lang_String__stripLeading____Ljava_lang_String)
+D(m_java_lang_String__getChars__IIaCI__V)
 D(m_java_lang_String__getBytes____aB)
 D(m_java_lang_String__getBytes__Ljava_nio_charset_Charset__aB)
 D(m_java_lang_String__getBytes__Ljava_lang_String__aB)
@@ -242,6 +257,16 @@ IFACE(CLASS_java_io_Serializable, "java/io/Serializable");
 
 /* ===== java.lang.Class ===================================================== */
 static const jmethod T_Class[] = {
+    M("cast", "(Ljava/lang/Object;)Ljava/lang/Object;", m_java_lang_Class__cast__Ljava_lang_Object__Ljava_lang_Object),
+    M("asSubclass", "(Ljava/lang/Class;)Ljava/lang/Class;", m_java_lang_Class__asSubclass__Ljava_lang_Class__Ljava_lang_Class),
+    M("getEnclosingClass", "()Ljava/lang/Class;", m_java_lang_Class__getEnclosingClass____Ljava_lang_Class),
+    M("isAnonymousClass", "()Z", m_java_lang_Class__isAnonymousClass____Z),
+    M("isSynthetic", "()Z", m_java_lang_Class__isSynthetic____Z),
+    M("isHidden", "()Z", m_java_lang_Class__isHidden____Z),
+    M("getGenericSuperclass", "()Ljava/lang/reflect/Type;", m_java_lang_Class__getGenericSuperclass____Ljava_lang_reflect_Type),
+    M("getDeclaredAnnotation", "(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;", m_java_lang_Class__getDeclaredAnnotation__Ljava_lang_Class__Ljava_lang_annotation_Annotation),
+    M("getTypeName", "()Ljava/lang/String;", m_java_lang_Class__getTypeName____Ljava_lang_String),
+    M("getCanonicalName", "()Ljava/lang/String;", m_java_lang_Class__getCanonicalName____Ljava_lang_String),
     M("getSuperclass", "()Ljava/lang/Class;", m_java_lang_Class__getSuperclass____Ljava_lang_Class),
     M("getClassLoader", "()Ljava/lang/ClassLoader;", m_java_lang_Class__getClassLoader____Ljava_lang_ClassLoader),
     M("getProtectionDomain", "()Ljava/security/ProtectionDomain;", m_java_lang_Class__getProtectionDomain____Ljava_security_ProtectionDomain),
@@ -285,6 +310,10 @@ CLASS(CLASS_java_lang_Class, "java/lang/Class", &CLASS_java_lang_Object, sizeof(
 
 /* ===== java.lang.String ==================================================== */
 static const jmethod T_String[] = {
+    M("contentEquals", "(Ljava/lang/CharSequence;)Z", m_java_lang_String__contentEquals__Ljava_lang_CharSequence__Z),
+    M("regionMatches", "(ZILjava/lang/String;II)Z", m_java_lang_String__regionMatches__ZILjava_lang_StringII__Z),
+    M("regionMatches", "(ILjava/lang/String;II)Z", m_java_lang_String__regionMatches__ILjava_lang_StringII__Z),
+    M("stripLeading", "()Ljava/lang/String;", m_java_lang_String__stripLeading____Ljava_lang_String),
     M("toLowerCase", "(Ljava/util/Locale;)Ljava/lang/String;", m_java_lang_String__toLowerCase__Ljava_util_Locale__Ljava_lang_String),
     M("toUpperCase", "(Ljava/util/Locale;)Ljava/lang/String;", m_java_lang_String__toUpperCase__Ljava_util_Locale__Ljava_lang_String),
     M("charAt", "(I)C", m_java_lang_String__charAt__I__C),
@@ -319,6 +348,7 @@ static const jmethod T_String[] = {
     M("split", "(Ljava/lang/String;I)[Ljava/lang/String;", m_java_lang_String__split__Ljava_lang_StringI__aLjava_lang_String),
     M("replaceAll", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", m_java_lang_String__replaceAll__Ljava_lang_StringLjava_lang_String__Ljava_lang_String),
     M("toCharArray", "()[C", m_java_lang_String__toCharArray____aC),
+    M("getChars", "(II[CI)V", m_java_lang_String__getChars__IIaCI__V),
     M("getBytes", "()[B", m_java_lang_String__getBytes____aB),
     M("getBytes", "(Ljava/nio/charset/Charset;)[B", m_java_lang_String__getBytes__Ljava_nio_charset_Charset__aB),
     M("getBytes", "(Ljava/lang/String;)[B", m_java_lang_String__getBytes__Ljava_lang_String__aB),
@@ -354,6 +384,9 @@ D2(C, append__Ljava_lang_CharSequenceII__Ljava_lang_##C) \
 D2(C, substring__II__Ljava_lang_String) \
 D2(C, substring__I__Ljava_lang_String) \
 D2(C, indexOf__Ljava_lang_String__I) \
+D2(C, append__aCII__Ljava_lang_##C) D2(C, ensureCapacity__I__V) D2(C, capacity____I) D2(C, trimToSize____V) \
+D2(C, lastIndexOf__Ljava_lang_String__I) D2(C, lastIndexOf__Ljava_lang_StringI__I) D2(C, indexOf__Ljava_lang_StringI__I) \
+D2(C, replace__IILjava_lang_String__Ljava_lang_##C) \
 static const jmethod T[] = {                                                                     \
     M("append", "(Ljava/lang/String;)Ljava/lang/" #C ";", m_java_lang_##C##__append__Ljava_lang_String__Ljava_lang_##C), \
     M("append", "(Ljava/lang/Object;)Ljava/lang/" #C ";", m_java_lang_##C##__append__Ljava_lang_Object__Ljava_lang_##C), \
@@ -381,6 +414,14 @@ static const jmethod T[] = {                                                    
     M("substring", "(II)Ljava/lang/String;", m_java_lang_##C##__substring__II__Ljava_lang_String), \
     M("substring", "(I)Ljava/lang/String;", m_java_lang_##C##__substring__I__Ljava_lang_String), \
     M("indexOf", "(Ljava/lang/String;)I", m_java_lang_##C##__indexOf__Ljava_lang_String__I), \
+    M("append", "([CII)Ljava/lang/" #C ";", m_java_lang_##C##__append__aCII__Ljava_lang_##C), \
+    M("ensureCapacity", "(I)V", m_java_lang_##C##__ensureCapacity__I__V), \
+    M("capacity", "()I", m_java_lang_##C##__capacity____I), \
+    M("trimToSize", "()V", m_java_lang_##C##__trimToSize____V), \
+    M("lastIndexOf", "(Ljava/lang/String;)I", m_java_lang_##C##__lastIndexOf__Ljava_lang_String__I), \
+    M("lastIndexOf", "(Ljava/lang/String;I)I", m_java_lang_##C##__lastIndexOf__Ljava_lang_StringI__I), \
+    M("indexOf", "(Ljava/lang/String;I)I", m_java_lang_##C##__indexOf__Ljava_lang_StringI__I), \
+    M("replace", "(IILjava/lang/String;)Ljava/lang/" #C ";", m_java_lang_##C##__replace__IILjava_lang_String__Ljava_lang_##C), \
 };
 #define D2(C, rest) extern void m_java_lang_##C##__##rest(void);
 static const jclass *const I_SB[] = { &CLASS_java_lang_CharSequence };
@@ -389,6 +430,13 @@ SB_TABLE(T_StringBuilder, StringBuilder)
 #undef D2
 const jclass CLASS_java_lang_StringBuffer = { "java/lang/StringBuffer", &CLASS_java_lang_Object, (uint32_t)sizeof(StringBufferObj), T_StringBuffer, (uint32_t)(sizeof(T_StringBuffer) / sizeof(T_StringBuffer[0])), I_SB, 1, 0, 0, 0, 0 };
 const jclass CLASS_java_lang_StringBuilder = { "java/lang/StringBuilder", &CLASS_java_lang_Object, (uint32_t)sizeof(StringBufferObj), T_StringBuilder, (uint32_t)(sizeof(T_StringBuilder) / sizeof(T_StringBuilder[0])), I_SB, 1, 0, 0, 0, 0 };
+
+/* String.CASE_INSENSITIVE_ORDER: reached through Comparator.compare by name */
+extern void j_string_cio_compare(void);
+static const jmethod T_StringCIO[] = {
+    M("compare", "(Ljava/lang/Object;Ljava/lang/Object;)I", j_string_cio_compare),
+};
+CLASS(CLASS_java_lang_String_CaseInsensitiveComparator, "java/lang/String$CaseInsensitiveComparator", &CLASS_java_lang_Object, sizeof(jobject), T_StringCIO);
 
 /* ===== boxes: one table serves every numeric box ============================ */
 static const jmethod T_Box[] = {

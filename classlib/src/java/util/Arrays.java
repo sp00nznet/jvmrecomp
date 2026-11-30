@@ -99,4 +99,43 @@ public final class Arrays {
         for (int i = 0; i < a.length; i++) { if (i > 0) sb.append(", "); sb.append(String.valueOf(a[i])); }
         return sb.append(']').toString();
     }
+    public static boolean equals(Object[] a, Object[] b) {
+        if (a == b) return true;
+        if (a == null || b == null || a.length != b.length) return false;
+        for (int i = 0; i < a.length; i++) if (!Objects.equals(a[i], b[i])) return false;
+        return true;
+    }
+    public static boolean equals(long[] a, long[] b) {
+        if (a == b) return true;
+        if (a == null || b == null || a.length != b.length) return false;
+        for (int i = 0; i < a.length; i++) if (a[i] != b[i]) return false;
+        return true;
+    }
+    public static <T> java.util.stream.Stream<T> stream(T[] a) { return java.util.stream.Stream.of(a.clone()); }
+    public static java.util.stream.LongStream stream(long[] a) { return java.util.stream.LongStream.of(a.clone()); }
+    public static java.util.stream.IntStream stream(int[] a) { return java.util.stream.IntStream.of(a.clone()); }
+    public static long[] copyOf(long[] a, int n) { long[] b = new long[n]; System.arraycopy(a, 0, b, 0, Math.min(n, a.length)); return b; }
+    public static float[] copyOf(float[] a, int n) { float[] b = new float[n]; System.arraycopy(a, 0, b, 0, Math.min(n, a.length)); return b; }
+    public static short[] copyOf(short[] a, int n) { short[] b = new short[n]; System.arraycopy(a, 0, b, 0, Math.min(n, a.length)); return b; }
+    public static boolean[] copyOf(boolean[] a, int n) { boolean[] b = new boolean[n]; System.arraycopy(a, 0, b, 0, Math.min(n, a.length)); return b; }
+    public static byte[] copyOfRange(byte[] a, int from, int to) {
+        if (from > to) throw new IllegalArgumentException(from + " > " + to);
+        byte[] b = new byte[to - from];
+        System.arraycopy(a, from, b, 0, Math.min(a.length - from, to - from));
+        return b;
+    }
+    public static void fill(byte[] a, int from, int to, byte v) { for (int i = from; i < to; i++) a[i] = v; }
+    public static void fill(long[] a, int from, int to, long v) { for (int i = from; i < to; i++) a[i] = v; }
+    public static int hashCode(int[] a) {
+        if (a == null) return 0;
+        int h = 1;
+        for (int v : a) h = 31 * h + v;
+        return h;
+    }
+    public static int hashCode(Object[] a) {
+        if (a == null) return 0;
+        int h = 1;
+        for (Object v : a) h = 31 * h + (v == null ? 0 : v.hashCode());
+        return h;
+    }
 }

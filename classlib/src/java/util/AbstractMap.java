@@ -102,4 +102,34 @@ public abstract class AbstractMap<K, V> implements Map<K, V> {
         }
         return sb.append('}').toString();
     }
+
+    public static class SimpleEntry<K, V> implements Map.Entry<K, V> {
+        private final K key;
+        private V value;
+        public SimpleEntry(K key, V value) { this.key = key; this.value = value; }
+        public SimpleEntry(Map.Entry<? extends K, ? extends V> e) { this(e.getKey(), e.getValue()); }
+        public K getKey() { return key; }
+        public V getValue() { return value; }
+        public V setValue(V v) { V old = value; value = v; return old; }
+        public boolean equals(Object o) {
+            return o instanceof Map.Entry<?, ?> e && Objects.equals(key, e.getKey()) && Objects.equals(value, e.getValue());
+        }
+        public int hashCode() { return Objects.hashCode(key) ^ Objects.hashCode(value); }
+        public String toString() { return key + "=" + value; }
+    }
+
+    public static class SimpleImmutableEntry<K, V> implements Map.Entry<K, V> {
+        private final K key;
+        private final V value;
+        public SimpleImmutableEntry(K key, V value) { this.key = key; this.value = value; }
+        public SimpleImmutableEntry(Map.Entry<? extends K, ? extends V> e) { this(e.getKey(), e.getValue()); }
+        public K getKey() { return key; }
+        public V getValue() { return value; }
+        public V setValue(V v) { throw new UnsupportedOperationException(); }
+        public boolean equals(Object o) {
+            return o instanceof Map.Entry<?, ?> e && Objects.equals(key, e.getKey()) && Objects.equals(value, e.getValue());
+        }
+        public int hashCode() { return Objects.hashCode(key) ^ Objects.hashCode(value); }
+        public String toString() { return key + "=" + value; }
+    }
 }

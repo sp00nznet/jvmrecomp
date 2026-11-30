@@ -7,6 +7,49 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Executors (#6): `Executor`, `ExecutorService` (with `close()`),
+  `AbstractExecutorService`, `ThreadPoolExecutor` (core/max, keep-alive,
+  the four rejection policies, shutdown/shutdownNow/awaitTermination),
+  `Executors` (fixed, cached, single, scheduled, work-stealing, the
+  default thread factory), `ScheduledThreadPoolExecutor` (one-shot, fixed
+  rate, fixed delay), `ForkJoinPool` (a plain pool; `commonPool()`),
+  `FutureTask`, `CompletableFuture` and `CompletionStage`,
+  `CountDownLatch`, `SynchronousQueue`, `Condition` and
+  `ReentrantLock.newCondition()`, `PriorityQueue`. tests/: `Pools`.
+- Classlib (#6): `LinkedList`, `ListIterator`, List's sequenced methods,
+  `TreeMap`/`TreeSet` with `SortedMap`/`NavigableMap`/`SortedSet`/
+  `NavigableSet`, `Comparator` with its combinators, `UUID`, `Scanner`,
+  `AbstractMap.SimpleEntry`/`SimpleImmutableEntry`, more of `Collections`
+  and `Arrays`; java.io `StringReader`, `BufferedInputStream`,
+  `BufferedOutputStream`, `BufferedWriter`, `OutputStreamWriter`,
+  `CharArrayWriter`, `UncheckedIOException`, `Reader` as `Readable`;
+  java.nio.charset `Charset`, `StandardCharsets` (moved out of the
+  runtime), `CharsetEncoder`/`CharsetDecoder` (UTF-8, ISO-8859-1,
+  US-ASCII), `CoderResult`, `CodingErrorAction`; java.text `Format`,
+  `FieldPosition`, `ParsePosition`, `ParseException`,
+  `DateFormatSymbols`, DateFormat's style factories; java.sql `Date`,
+  `Time`, `Timestamp`, `DriverPropertyInfo`. tests/: `BufferedIo`,
+  `Sequences`.
+- Runtime (#6): `Class.cast`, `asSubclass`, `getCanonicalName`,
+  `getTypeName`, `getEnclosingClass`, `isAnonymousClass`;
+  `Enum.valueOf` over the reflection metadata;
+  `String.CASE_INSENSITIVE_ORDER`, `getChars`, `regionMatches`,
+  `contentEquals`, `stripLeading`; StringBuilder/StringBuffer
+  `append(char[],int,int)`, `replace`, `lastIndexOf`, `ensureCapacity`;
+  Character's surrogate helpers; the box constructors;
+  `System.getProperty` for `user.language`/`user.country` and a few
+  `java.*` keys; `System.load(path)` binds the linked library the file
+  names.
+- `JVMRECOMP_MISSING=throw` (#6): a missing runtime method throws
+  UnsupportedOperationException (and is logged) instead of ending the
+  run, so one run of a large program shows several gaps.
+
+### Fixed
+- String.format with a width or precision (#6): the digits were read
+  through a macro that evaluated `i++` twice, so `%5d` or `%.2f` lost
+  their conversion.
+
+### Added
 - java.util.regex (#5): our own Pattern and Matcher, a backtracking
   matcher over a parsed tree: classes (ranges, negation, intersection,
   \d \w \s, a few \p{...}), groups (capturing, non-capturing, named),
