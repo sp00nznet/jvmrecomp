@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Classlib (#4): `ConcurrentHashMap.newKeySet()` and its `KeySetView`;
+  `URI.relativize`, `resolve`, `normalize`.
 - Lifted code throws NullPointerException on a field read or write through
   a null reference (#3); `Exceptions` covers fields, array stores and array
   length.
