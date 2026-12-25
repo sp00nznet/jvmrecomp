@@ -1,6 +1,6 @@
 # jvmrecomp design
 
-From the Project Zomboid survey (zomboid-recomp `docs/survey.md`, §5), which
+From the Project Zomboid survey (§5), which
 picked "grow doomrpg's recompiler into a shared toolkit" over GraalVM
 native-image / ParparVM (GPL, reference only) and a fork.
 

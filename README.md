@@ -9,13 +9,11 @@ extracted, with their history, from
 where they recompiled the id/Fountainhead J2ME RPGs; the J2ME parts stayed
 there as a profile.
 
-A shared toolkit, sibling of [pcrecomp](https://github.com/sp00nznet/pcrecomp),
-[netrecomp](https://github.com/sp00nznet/netrecomp) and
-[swfrecomp](https://github.com/sp00nznet/swfrecomp), and following their
+A shared toolkit, sibling of [pcrecomp](https://github.com/sp00nznet/pcrecomp) and
+[netrecomp](https://github.com/sp00nznet/netrecomp), and following their
 shared house style. Its first user is
 [doomrpgrecomp](https://github.com/sp00nznet/doomrpgrecomp) (a git submodule
-there, and this toolkit's regression target: its six games must keep booting);
-the next is [zomboid-recomp](https://github.com/sp00nznet/zomboid-recomp).
+there, and this toolkit's regression target: its six games must keep booting).
 
 ## Getting Started
 

@@ -17,8 +17,8 @@
 - [x] reflection metadata + `Method.invoke`, closed-world `Class.forName`, fields and constructors (`_reflect.c`, `_fields.c`)
 - [x] JNI: `JNIEnv` table, `RegisterNatives`, direct buffers (`runtime/src/jni.c`)
 - [ ] `jni64` bridge to natives lifted with pcrecomp native64
-- [x] classlib for Kahlua: Project Zomboid's Kahlua runs `stdlib.lua` and a Lua corpus identically to OpenJDK (zomboid-recomp `tools/kahlua`)
-- [ ] classlib breadth for the dedicated server (zomboid-recomp M2)
+- [x] classlib for Kahlua: Project Zomboid's Kahlua runs `stdlib.lua` and a Lua corpus identically to OpenJDK
+- [ ] classlib breadth for the dedicated server
 - [x] `jrecomp reach`: closure and runtime surface from entry points; `translate --only` lifts a class list
 
 ## Out of scope
